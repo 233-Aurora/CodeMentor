@@ -1,0 +1,75 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-NONCE'; script-src 'nonce-NONCE'">
+<style nonce="NONCE">
+body{padding:12px;line-height:1.65;overflow-wrap:anywhere}small{opacity:.78}h2{font-size:17px;margin:6px 0}h3{font-size:13px;margin:16px 0 7px}section{background:var(--vscode-textBlockQuote-background);border-left:3px solid var(--vscode-textLink-foreground);padding:10px;margin:12px 0}button,textarea{font:inherit;box-sizing:border-box;width:100%;border:0;border-radius:5px;padding:7px;color:var(--vscode-button-foreground);background:var(--vscode-button-background);cursor:pointer;margin:4px 0}button:hover{background:var(--vscode-button-hoverBackground)}textarea{background:var(--vscode-input-background);color:var(--vscode-input-foreground);cursor:text;resize:vertical}#list button,#docs{background:transparent;text-align:left;color:var(--vscode-textLink-foreground);padding:3px 0}#answer{white-space:pre-wrap;margin-top:10px}
+#models{border:1px solid var(--vscode-widget-border,currentColor);padding:10px;border-radius:8px;margin:10px 0}
+#models button{background:var(--vscode-button-secondaryBackground);color:var(--vscode-button-secondaryForeground);text-align:left;padding:10px}
+#models button:hover{outline:1px solid var(--vscode-focusBorder)}
+#models button small{display:block}
+#models summary{cursor:pointer;font-weight:600}
+.services{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(108px,100%),1fr));gap:6px;margin:8px 0}
+#models .services button{margin:0;padding:8px;overflow-wrap:anywhere}
+#models button[aria-pressed=true]{outline:2px solid var(--vscode-focusBorder)}
+#models #keys{background:transparent;color:var(--vscode-textLink-foreground);padding:4px}
+</style>
+<small>自主开发　/　CodeMentor</small><h2 id="name"></h2><small id="count"></small><div id="stats"></div>
+<section id="focus" hidden><strong id="topic"></strong><p id="why"></p><div id="next"></div><button id="docs"></button></section>
+<section><strong>文件建议</strong><div id="tip"></div></section>
+<h3 id="title"></h3><div id="list"></div>
+<h3>向助教提问</h3><small id="status"></small><details id="models" open><summary>模型设置</summary>
+<div class="services">
+<button data-id="openai"><b>OpenAI</b><small>官方 API</small></button>
+<button data-id="qwen"><b>通义千问</b><small>百炼 · 北京</small></button>
+<button data-id="deepseek"><b>DeepSeek</b><small>官方 API</small></button>
+<button data-id="modelscope"><b>魔搭 ModelScope</b><small>访问令牌 · 在线选模型</small></button>
+<button data-id="compatible"><b>自定义接口</b><small>硅基流动等</small></button>
+<button data-id="ollama"><b>Ollama</b><small>本机已装模型</small></button>
+<button data-id="local"><b>DeepSeek R1</b><small>本地 · 免密钥</small></button>
+</div>
+<small>云端按平台计费。密钥按接口保存，切换模型自动复用。</small>
+<button data-id="manage">管理已保存的密钥 · 更换 / 删除</button>
+<button id="refresh" hidden>刷新并选择在线模型</button>
+<button id="keys">获取各平台 API Key ↗</button>
+<button data-id="demo">切回离线提示</button>
+<button id="test">测试连接</button></details><small>普通提问仅发送输入内容。项目讲解会先预览代码和文件信息。</small>
+<textarea id="q" rows="3" maxlength="2000" aria-label="提问" placeholder="我该怎么设计边界测试？"></textarea><button id="send">获取思路</button><div id="answer" role="status"></div>
+<script nonce="NONCE">
+const api=acquireVsCodeApi(), el=id=>document.getElementById(id)
+el('docs').onclick=()=>api.postMessage({type:'docs'})
+for(const b of document.querySelectorAll('[data-id]'))b.onclick=()=>api.postMessage({type:'setup',id:b.dataset.id})
+el('keys').onclick=()=>api.postMessage({type:'keys'})
+el('refresh').onclick=()=>api.postMessage({type:'refresh'})
+el('test').onclick=()=>{el('answer').textContent='正在测试…';api.postMessage({type:'test'})}
+el('send').insertAdjacentHTML('afterend','<button id="project">结合项目讲解当前行与下一步</button>')
+for(const id of ['send','project'])el(id).onclick=()=>{
+ const question=el('q').value.trim()||(id==='project'?'讲解当前行':'')
+ if(!question)return
+ el('project').disabled=el('send').disabled=true
+ el('answer').textContent='正在等待助教…'
+ api.postMessage({type:id==='project'?'project':'ask',question})
+}
+window.addEventListener('message',({data:d})=>{
+ if(d.type==='status'){el('refresh').hidden=!d.online;el('status').textContent=d.text;for(const b of document.querySelectorAll('[data-id]'))b.setAttribute('aria-pressed',String(b.dataset.id===d.provider));return}
+ if(d.type==='focus'){
+  el('focus').hidden=!d.focus
+  if(d.focus){
+   el('topic').textContent='第 '+d.line+' 行 · '+d.focus.topic
+   el('why').textContent=d.focus.why
+   el('next').textContent='下一步：'+d.focus.next
+   el('docs').textContent=d.focus.label+' ↗'
+  }
+  return
+ }
+ if('answer' in d){el('project').disabled=el('send').disabled=false;el('answer').textContent=d.answer;return}
+ for(const id of ['count','name','tip'])el(id).textContent=d[id]
+ el('stats').textContent=d.lang?d.lines+' 行'+(d.todo===null?'':' · '+d.todo+' 个待办标记'):''
+
+ el('title').textContent=d.lang?'错误与警告 · '+d.total+(d.total>6?'（显示前 6 条）':''):''
+ el('list').replaceChildren(...d.issues.map((issue,index)=>{
+  const b=document.createElement('button')
+  b.textContent=(issue.error?'错误':'警告')+' · L'+issue.line+'　'+issue.text
+  b.onclick=()=>api.postMessage({type:'jump',index})
+  return b
+ }))
+})
+api.postMessage({type:'ready'})
+</script></html>

@@ -1,0 +1,39 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CodeMentor · 课程实验室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101419;color:#dce3ec;font:14px/1.7 "Microsoft YaHei",sans-serif}header,nav,footer,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{padding:14px 3%;background:#181e26;border-bottom:1px solid #313942}b{color:#61dec3}strong{font-size:19px}small,aside,p{color:#a4b1c1}small{font-size:13px}button,a{font:inherit;color:#dce3ec;background:#293342;border:1px solid #3a4656;padding:6px 12px;border-radius:7px;cursor:pointer;text-decoration:none;display:inline-block}button:hover,a:hover{border-color:#65dbc3}.on{background:#70e0c4;color:#102720;border-color:transparent;font-weight:bold}main{display:grid;grid-template-columns:185px minmax(0,1fr) 380px;min-height:calc(100vh - 124px)}aside,section{background:#181e26;padding:20px;border-left:1px solid #303846}aside{font:13px/2.4 Consolas,monospace}article{min-width:0}nav{background:#1d232c;padding:10px 16px}pre{padding:14px 20px;overflow:auto;font:15px/2 Consolas,monospace;color:#c6d9ef}i{color:#607086;font-style:normal;user-select:none}em{color:#cda2ff;font-style:normal}mark{background:#432e20;color:#ffc982}h2,h3{margin:10px 0}h2{font-size:21px}h3{font-size:16px}.card{padding:15px 17px;background:#202934;border:1px solid #354151;border-radius:11px;margin:14px 0}.warn{color:#ffbd83}.bar{height:6px;border-radius:5px;background:#343e4d;margin:12px 0;overflow:hidden}.bar div{height:100%;background:#62dbbd}footer{padding:9px 3%;background:#203b40;color:#ade3dc}.push{margin-left:auto}.term{margin:20px;border-top:1px solid #394350;padding-top:16px}.teacher{max-width:960px;margin:30px auto;padding:20px}input{padding:9px;background:#101419;color:white;border:1px solid #455161;border-radius:5px;width:100%}a{margin:4px 0;font-size:13px} @media(max-width:1050px){aside{display:none}main{grid-template-columns:minmax(0,1fr) 350px}}@media(max-width:760px){main{display:block}pre{font-size:12px}section{padding:14px}}
+</style>
+<div id="app"></div>
+<script>
+let teacher=false,done=false,review=false,patch=false,hint=false,msg='',published=false,title='图书管理系统',draft=title
+const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+function btn(label,action,on=false){return '<button class="'+(on?'on':'')+'" onclick="'+action+';render()">'+label+'</button>'}
+function submit(){if(!done){msg='尚未通过验收。请先检查零库存场景，再运行测试。';return}review=true;msg=''}
+function ask(){if(review)patch=true}
+function change(){done=!done;review=patch=hint=false;msg=''}
+function publish(){if(draft.trim()){title=draft.trim();published=true}}
+function editor(){
+let lines=['public class LoanService {','    private final LoanStore store;','','    public LoanService(LoanStore store) {','        this.store = store;','    }','','    public boolean borrow(Book book) {',...(done?['        if (book.stock() == 0) {','            return false;','        }']:[]),'        store.recordLoan(book);','        book.decreaseStock();','        return true;','    }','}']
+return '<nav>☕　LoanService.java　 × <small class="push">只读示例 · Java</small></nav><pre>'+lines.map((l,n)=>'<i>'+String(n+1).padStart(2)+'   </i>'+(!done&&n===8?'<mark>'+l+'</mark>':l.replace(/public|private|class|final|boolean|return|true|false|if/g,'<em>$&</em>'))).join('\n')+'</pre>'}
+function panel(){return `<section><div class="row"><strong>✧　编程助教</strong><b class="push">${review?'评阅模式':'自主开发'}</b></div>
+<div class="card"><small>软件工程实践　/　Java</small><h2>${esc(title)}</h2>
+<div class="bar"><div style="width:${done?100:75}%"></div></div>
+<div class="row"><b>已验收 ${done?4:3} / 4</b><small class="push">必做任务</small></div>
+<p>✓　图书查询<br>✓　借阅资格校验<br>✓　正常借阅与库存更新</p>
+${done?'<b>✓　零库存时拒绝借阅</b>':'<span class="warn">◉　零库存时拒绝借阅</span>'}</div>
+${review?`<b>首次评阅　·　快照 01</b><h2>库存边界可以更稳健</h2><p>四项验收均通过。当前判断只覆盖了库存为零的情况。若导入的数据出现负库存，仍会写入借阅记录。</p><h3>改进建议</h3><p>明确哪些库存值允许借阅，补充负库存测试，并确认失败时没有新增记录。</p>
+${patch?'<div class="card"><b>针对第 9 行的局部改进</b><pre>if (book.stock() &lt;= 0) {\n    return false;\n}</pre>将等于零扩展到所有非正数。在库存为 −1、0、1 时分别验证，只有最后一种应写入记录。</div>':btn('请给我这处改进代码','ask()',true)}
+<p>首次提交保留原样，建议不会写入文件。</p>`:
+`<h3>${done?'已通过全部示例验收':'下一步 · 检查借阅前提'}</h3>
+<p>${done?'提交后会基于当前版本评阅，先给出改进建议。':'沿着第 9 行往下读。如果最后一本书已经被借走，哪些操作仍然会发生？'}</p>
+${!done?btn('再给一点思路','hint=true')+' '+btn('帮我写代码', "msg='开发阶段只提供思路。先说说借阅失败时，哪些数据应该保持不变？'"):''}
+${hint?'<p>试着画出借阅前后的库存和记录数。想一想，哪些条件应该在第一次修改数据之前确认？</p>':''}
+<p class="warn" role="status">${msg}</p>${btn('提交 AI 评阅','submit()',true)}
+<div class="card"><b>参考阅读</b><p>了解如何用条件判断控制方法的执行路径。</p><a href="https://docs.oracle.com/javase/tutorial/java/nutsandbolts/if.html" target="_blank" rel="noopener">Oracle · 条件分支 ↗</a><p>查看如何组织边界测试和断言。</p><a href="https://github.com/junit-team/junit-examples" target="_blank" rel="noopener">GitHub · JUnit 示例 ↗</a></div>`}</section>`}
+function render(){
+document.getElementById('app').innerHTML=`<header><strong><b>〈/〉</b> CodeMentor</strong><small>高校试点 · 离线交互原型</small><div class="push"></div>${btn('学生工作台','teacher=false',!teacher)}${btn('教师端','teacher=true',teacher)}${btn('重置演示','location.reload()')}</header>
+${teacher?`<div class="teacher"><b>软件工程实践　/　教师工作台</b><h2>课程项目管理</h2><div class="card"><label>项目名称<input value="${esc(draft)}" oninput="draft=this.value;published=false" maxlength="40"></label><p>Java · 固定借阅练习模板　｜　开发期仅提供思路与资料　｜　必做项全部通过后开放评阅</p>${btn('模拟发布至学生端','publish()',true)}　${published?'已发布 · 切换到学生工作台查看':!draft.trim()?'请输入名称':''}</div>
+<h2>验收进度</h2><div class="card"><div class="row"><strong>示例学生 01</strong><b class="push">${review?'已评阅':done?'待提交':'开发中'}</b></div><p>图书查询、借阅资格、正常借阅均已通过。</p>零库存场景　${done?'通过 · 未新增借阅记录':'未通过 · 期望新增 0 条，实际新增 1 条'}<p>${review?'首次快照 01 已保留。教师可重点复核异常库存边界。':'尚无提交快照。'}</p></div><small>单人模拟班级 · 数据仅在当前页面共享，不会发送到学校。</small></div>`:
+`<main><aside>资源管理器<br><br>⌄ LIBRARY<br>　⌄ src<br>　　Book.java<br>　　<b>LoanService.java</b><br>　　LoanStore.java<br>　› test<br>　pom.xml</aside><article>${editor()}<div class="term"><small>测试结果　　/　　模拟运行</small><h3 class="${done?'':'warn'}">${done?'✓ 4 项通过':'× 1 项失败　·　3 项通过'}</h3>zeroStockDoesNotCreateLoan<p>期望新增记录 0 条，实际新增 ${done?0:1} 条。</p>${review?'<b>已冻结首次提交 · 快照 01</b>':btn(done?'切回未完成版本':'模拟学生完成修改并重测','change()',!done)}<p><small>此处用预设版本模拟学生在 IDE 中自行修改。未执行代码或调用模型。</small></p></div></article>${panel()}</main>`}
+<footer>◉　离线演示　 ·　 刷新即重置 <span class="push">Java　　UTF-8　　CodeMentor 0.1</span></footer>`}
+render()
+</script></html>

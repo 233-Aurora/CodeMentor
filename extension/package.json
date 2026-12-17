@@ -1,0 +1,48 @@
+{
+  "name": "codementor-campus",
+  "publisher": "campus-local",
+  "displayName": "CodeMentor 高校编程助教",
+  "version": "0.8.0",
+  "activationEvents":["onStartupFinished","onLanguage:python","onLanguage:java","onLanguage:cpp"],
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "main": "./out/extension.js",
+  "scripts": {
+    "build": "tsc && node -e \"require('fs').copyFileSync('../mentor.py','out/mentor.py')\"",
+    "package": "vsce package --no-dependencies --allow-missing-repository"
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "campus",
+          "title": "CodeMentor",
+          "icon": "icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "campus": [
+        {
+          "id": "campus.mentor",
+          "name": "编程助教",
+          "type": "webview"
+        }
+      ]
+    },
+    "commands": [
+      {"command":"campus.setup","title":"CodeMentor: 配置模型"},
+      {
+        "command": "campus.open",
+        "title": "CodeMentor: 打开编程助教"
+      }
+    ]
+  },
+  "devDependencies": {
+    "@types/vscode": "1.95.0",
+    "@types/node": "22",
+    "typescript": "5.9.3",
+    "@vscode/vsce": "3"
+  }
+}

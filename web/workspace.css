@@ -1,0 +1,15 @@
+.settings fieldset{border:0;padding:0;min-width:0}.settings label{display:grid;gap:7px;margin:18px 0 7px}.settings .chips,.settings .row{margin-top:16px}.settings button[aria-pressed=true]{background:#5146d8;color:white}.work{display:grid;grid-template-columns:180px minmax(0,1fr);padding:0;overflow:hidden}.files{padding:14px 8px;border-right:1px solid var(--line);overflow:auto;max-height:75vh}.files svg{width:16px;height:16px;flex:none}.files>button{justify-content:flex-start;width:100%;text-align:left}.files span{overflow-wrap:anywhere}.tools{display:flex;gap:4px;margin:10px 0}.files form{margin-bottom:12px}.files input{width:100%}.ide .row{overflow-wrap:anywhere;padding:4px}.ide{min-width:0}.page2{width:96%}.page2 .chat{max-height:75vh;overflow:auto}.page2 .split{grid-template-columns:minmax(0,1fr) minmax(265px,28%)}@media(max-width:1150px){.page2 .split{grid-template-columns:1fr}}@media(max-width:680px){.work{display:block}.files{max-height:320px}}
+.inline-help{background:var(--bg);padding:13px;border-radius:10px;margin:12px 0;font-size:13px}
+.inline-help b,.inline-help a{color:var(--brand)}
+.inline-help code{display:block;margin-top:7px;white-space:pre-wrap}
+.inline-help a{justify-content:start;padding:0}
+.reading a{display:grid;grid-template-columns:72px 1fr;gap:5px;align-items:start;margin-top:7px;padding-top:6px;border-top:1px solid var(--line)}
+.reading a:hover span{text-decoration:underline}
+.chat section[aria-live]{border-left:3px solid var(--brand);border-top:0;padding:6px 10px}
+.chat .chips button:first-child{background:#594de6;color:#fff}
+.files .entry{display:flex;justify-content:flex-start;gap:4px;width:100%;text-align:left;overflow-wrap:anywhere}
+.files .context{border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:4px}
+.files .context button{width:100%;justify-content:flex-start}
+.files form{background:var(--bg);padding:6px}.files small{display:block;margin:6px 0}
+.files button:disabled{cursor:not-allowed}.files>button.soft{justify-content:center}
+.reveal{margin:14px 0;width:100%}.chat summary{cursor:pointer;color:var(--brand)}.files p{font-size:12px}

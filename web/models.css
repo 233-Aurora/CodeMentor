@@ -1,0 +1,5 @@
+.model-list{max-height:235px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:5px;margin-top:8px}
+.model-list button{width:100%;justify-content:space-between;text-align:left;padding:9px 12px}
+.model-list small{white-space:nowrap}
+.model-list button[aria-pressed=true] small{color:white}
+.model-list p{padding:0 10px}

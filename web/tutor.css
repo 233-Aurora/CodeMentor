@@ -1,0 +1,5 @@
+.tutor .row{margin-bottom:14px;flex-wrap:wrap}.tutor select{max-width:55%}
+.feed{max-height:48vh;overflow:auto;border-block:1px solid var(--line);padding:12px 6px}
+.feed p{color:var(--ink);line-height:1.85}
+.feed .mine{width:fit-content;max-width:88%;margin-left:auto;background:var(--soft);padding:9px 15px;border-radius:14px 14px 2px 14px}
+.welcome{text-align:center;padding:40px 0}.welcome .chips{justify-content:center}
