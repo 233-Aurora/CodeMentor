@@ -1,6 +1,14 @@
 # CodeMentor
 
-面向软件工程课程的编程助教，包含本地网页和 VS Code 扩展。支持 Python、Java、C++，提供按需代码讲解、学习资源、项目规划和多模型问答。
+## [🚀 打开 CodeMentor 在线体验](https://codementor-aurora-campus.resolutehoneydew16.chatgpt.site/)
+
+点击即可使用，免安装、免登录。打开示例项目，选中一行代码，点击「查看本行讲解」即可开始。也可以新建项目或导入自己的代码。
+
+**在线版**的项目、任务和对话仅存当前浏览器，清除站点数据会丢失记录。公用设备建议使用隐私窗口，离开前请下载代码。AI 对话需在「模型设置」填入自己的 API Key，密钥仅在本页内存中使用，刷新即清除。浏览器直接联系模型平台，部分平台限制跨域访问，调用可能产生费用。无需密钥即可使用编辑器和本地规则讲解。
+
+**本机完整版**支持多账号、跨浏览器同步和 Ollama，安装方式见下方。
+
+面向软件工程课程的编程助教，包含在线体验版、本机完整版和 VS Code 扩展。支持 Python、Java、C++，提供按需代码讲解、学习资源、项目规划和多模型问答。
 
 **[下载 VS Code 插件 1.0.0](https://github.com/233-Aurora/CodeMentor/raw/refs/heads/main/extension/codementor-campus-1.0.0.vsix)**　·　**[下载网页版 ZIP](https://github.com/233-Aurora/CodeMentor/archive/refs/heads/main.zip)**　·　[查看网页预览](docs/editor.png)
 
@@ -8,13 +16,13 @@
 
 下载上面的 `.vsix` 文件，打开 VS Code 桌面版 1.95 或更高版本。按 `Ctrl+Shift+X`，点击扩展面板右上角的 **… → 从 VSIX 安装**，选中下载的文件。打开 Python、Java 或 C++ 文件，点击左侧 **CodeMentor** 即可查看提示。插件可独立使用。[插件详细说明](extension/README.md)
 
-### 打开网页版（Windows）
+### 打开本机完整版（Windows）
 
 1. 首次使用请安装 [Python](https://www.python.org/downloads/windows/) 和 [Node.js](https://nodejs.org/)，确保已加入 PATH。推荐 Python 3.14 和 Node.js 24。
 2. 下载上方 ZIP，**解压后双击 `Start-CodeMentor.cmd`**。首次运行会联网安装依赖、构建网页并自动打开浏览器。
 3. 注册后可以从案例开始编程。使用期间保留启动窗口，以后双击同一个文件即可重新打开。
 
-网页目前在你的电脑上运行，尚无公网体验地址。服务启动后也可以[打开本机网页](http://localhost:5173/)。使用云端 AI 时，请在模型设置中配置自己的密钥。
+本机完整版在你的电脑上运行，数据与在线体验版分开。服务启动后也可以[打开本机网页](http://localhost:5173/)。使用云端 AI 时，请在模型设置中配置自己的密钥。
 
 ![CodeMentor 网页版的项目文件、代码编辑器与逐行讲解](docs/editor.png)
 
@@ -52,6 +60,6 @@ npm.cmd --prefix extension run package -- --skip-license
 
 旧版单机用户从原浏览器打开同一网址，点击“导入旧项目”。只复制项目、文件和项目内问答，不自动迁移独立对话和旧密钥。旧数据仍保留在浏览器，勿在公用浏览器中存放私人资料。
 
-默认只监听本机。尚未部署公网。生产环境需配置受信任的 HTTPS 反向代理，保留 Host，设置 CM_SITE_ORIGIN 为对应 HTTPS 源，并配置注册限制、访问频率控制、容量及备份。远程模式禁用自定义模型地址。模型访问令牌由服务端 Windows 用户加密，本地推理使用服务器上的 Ollama。请勿分发 .campus.sqlite、.web-keys.sqlite 或其辅助文件。项目正文和对话在服务器上未加密，需控制主机文件访问。
+多用户后端默认只监听本机。在线版使用独立的静态构建（`npm.cmd --prefix web run build -- --mode guest --outDir ../.verify/guest-dist`），不连接本机数据库。生产环境需配置受信任的 HTTPS 反向代理，保留 Host，设置 CM_SITE_ORIGIN 为对应 HTTPS 源，并配置注册限制、访问频率控制、容量及备份。远程模式禁用自定义模型地址。模型访问令牌由服务端 Windows 用户加密，本地推理使用服务器上的 Ollama。请勿分发 .campus.sqlite、.web-keys.sqlite 或其辅助文件。项目正文和对话在服务器上未加密，需控制主机文件访问。
 
 运行 .venv/Scripts/python.exe verify_accounts.py 使用临时数据库验证两个用户与跨浏览器同步。其他浏览器测试使用模拟账户。

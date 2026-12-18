@@ -1,3 +1,4 @@
+import {guest} from './public-mode'
 import {store} from './account'
 import React,{useState,useEffect,useRef} from 'react'
 import {Send,Sparkles} from 'lucide-react'
@@ -100,7 +101,7 @@ export function Tutor({projects,current,config,visible}:{projects:Project[],curr
  return <div className={collapsed?"tutor-layout compact":"tutor-layout"}>
  <div className="box conversations">
   <button className="primary" disabled={locked} onClick={()=>select(create(project?.id))}>＋ 新对话</button>
-  <small>历史对话 · 账号自动保存</small>
+  <small>历史对话 · {guest?'浏览器':'账号'}自动保存</small>
   {threads.map((t,i)=><button key={t.id} disabled={locked} aria-current={i===0} onClick={()=>select(t)}>
    <small>{projects.find(x=>x.id===t.scope)?.name||(t.scope?'原项目':'自由对话')}</small>
    <span>{t.turns[0]?.q||'未命名对话'}</span>

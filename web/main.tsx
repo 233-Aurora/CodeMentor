@@ -1,3 +1,4 @@
+import {guest} from './public-mode'
 import {Gate,AccountBar,store} from './account'
 import React,{useState as state,useEffect} from 'react'
 import {Tutor} from './tutor'
@@ -32,7 +33,7 @@ function App(){
  const [folded,fold]=state(store.getItem('navFolded')==='1')
  const [ps,set]=state<P[]>(()=>(JSON.parse(store.getItem('cmProjects')||'null')||seeds.map(x=>({...x,sample:true}))).map(restore))
  const [id,choose]=state(store.getItem('cmId')||ps[0]?.id||''), [page,go]=state(0),[dark,theme]=state(store.getItem('cmTheme')==='dark')
- const [models,list]=state<string[]>([]),[config,pick]=state<Config>(()=>JSON.parse(store.getItem('cmConfig')||'null')||{provider:'Ollama',address:'',model:store.getItem('cmModel')||'deepseek-r1:1.5b'})
+ const [models,list]=state<string[]>([]),[config,pick]=state<Config>(()=>JSON.parse(store.getItem('cmConfig')||'null')||(guest?{provider:'DeepSeek',address:'',model:'deepseek-flash'}:{provider:'Ollama',address:'',model:store.getItem('cmModel')||'deepseek-r1:1.5b'}))
  const {model,provider}=config
  const cloud=provider!=='Ollama'
  const [modal,open]=state(false),[q,type]=state(''),[busy,wait]=state(false),[error,err]=state(''),[line,at]=state(1),[task,write]=state(''),[status,msg]=state(''),[storage,warn]=state('')
@@ -40,7 +41,7 @@ function App(){
  const patch=(change:Partial<P>)=>set(old=>old.map(x=>x.id===p.id?{...x,...change,sample:false}:x))
  useEffect(()=>{try{store.setItem('cmProjects',JSON.stringify(ps));store.setItem('cmId',id);warn('')}catch{warn('账号保存失败，请下载代码备份。')}},[ps,id])
  useEffect(()=>{document.body.classList.toggle('dark',dark);store.setItem('cmTheme',dark?'dark':'light')},[dark])
- function scan(){msg('正在检测…');fetch('/models').then(r=>r.json()).then(m=>{list(m);msg(m.length?'已检测到 '+m.length+' 个本地模型':'请启动 Ollama 并下载模型')}).catch(()=>msg('服务不可用'))}
+ function scan(){if(guest)return;msg('正在检测…');fetch('/models').then(r=>r.json()).then(m=>{list(m);msg(m.length?'已检测到 '+m.length+' 个本地模型':'请启动 Ollama 并下载模型')}).catch(()=>msg('服务不可用'))}
  useEffect(scan,[])
  const done=(x:P)=>x.tasks.filter(t=>t.done).length
  const pct=(x:P)=>Math.round(done(x)*100/x.tasks.length)
@@ -109,7 +110,7 @@ function App(){
  <div className="row sub"><h2>我的项目</h2><button onClick={()=>go(1)}>查看全部 <ChevronRight size={15}/></button></div>{cards}
  <div className="lower"><div className="box"><div className="row"><ListChecks className="accent"/><h3>开发计划</h3><button onClick={()=>go(4)}>管理任务</button></div>{tasks}</div><div className="box"><Sparkles className="accent"/><h3>和助教一起拆解任务</h3><p>从「{next}」开始。先明确输入和预期结果，再考虑异常情况。</p><button className="soft" onClick={()=>go(3)}>向助教提问 <ArrowRight size={16}/></button></div></div></>,
  cards,
- <div className="split"><div className="box work"><Files key={p.id} tree={p} patch={changeTree}/><div className="ide">{!file?<p>点击左侧新建文件或导入代码开始。</p>:<><div className="row"><CodeXml/>{file}<a title="下载源码" href={'data:text/plain;charset=utf-8,'+encodeURIComponent(code)} download={file.split("/").pop()}><Download size={18}/></a></div><React.Suspense fallback="编辑器加载中…"><Editor key={p.id+file} code={code} lang={language(file)} dark={dark} save={(code:string)=>set(old=>old.map(x=>x.id===p.id&&x.active===file&&x.files[file]!==code?{...x,sample:false,files:{...x.files,[file]:code}}:x))} line={at}/></React.Suspense><small>第 {line} 行 · {storage||'账号自动保存'} · 仅编辑，不执行代码</small></>}</div></div>{chat}</div>,
+ <div className="split"><div className="box work"><Files key={p.id} tree={p} patch={changeTree}/><div className="ide">{!file?<p>点击左侧新建文件或导入代码开始。</p>:<><div className="row"><CodeXml/>{file}<a title="下载源码" href={'data:text/plain;charset=utf-8,'+encodeURIComponent(code)} download={file.split("/").pop()}><Download size={18}/></a></div><React.Suspense fallback="编辑器加载中…"><Editor key={p.id+file} code={code} lang={language(file)} dark={dark} save={(code:string)=>set(old=>old.map(x=>x.id===p.id&&x.active===file&&x.files[file]!==code?{...x,sample:false,files:{...x.files,[file]:code}}:x))} line={at}/></React.Suspense><small>第 {line} 行 · {storage||(guest?'浏览器自动保存':'账号自动保存')} · 仅编辑，不执行代码</small></>}</div></div>{chat}</div>,
  null,
  <div className="box"><h2>{p.name}</h2><p>{p.goal}</p>{progress(p)}{tasks}<form className="row" onSubmit={e=>{e.preventDefault();if(task.trim()){patch({tasks:[...p.tasks,{label:task.trim(),done:false}]});write('')}}}><input value={task} onChange={e=>write(e.target.value)} placeholder="添加自定义任务"/><button className="primary">添加</button></form><p>进度由你手动勾选，未进行自动验收。</p></div>,
  <Settings current={config} local={models} refresh={scan} apply={c=>{pick(c);store.setItem('cmConfig',JSON.stringify(c));store.setItem('service.'+c.provider,JSON.stringify(c))}}/>

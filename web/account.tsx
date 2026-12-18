@@ -1,3 +1,4 @@
+import {guest} from './public-mode'
 import React,{useEffect,useState} from 'react'
 import {CodeXml,LogOut} from 'lucide-react'
 import './account.css'
@@ -9,6 +10,11 @@ export function headers(){
  return {'Content-Type':'application/json','X-CM-User':session.uid}
 }
 function put(key:string,value:string){
+ if(guest){
+  try{localStorage.setItem('guest:'+key,value)}
+  catch{display('未保存 · 浏览器存储空间不足，请下载代码备份')}
+  return
+ }
  if(session.values[key]===value)return
  session.values[key]=value
  dirty=true
@@ -18,7 +24,7 @@ function put(key:string,value:string){
  timer=window.setTimeout(flush,450)
 }
 export const store={
- getItem(key:string){return session.values[key]},
+ getItem(key:string){return guest?localStorage.getItem("guest:"+key):session.values[key]},
  setItem:put
 }
 async function flush(){
@@ -62,6 +68,10 @@ export function AccountBar(){
   await flush()
   if(!dirty)location.reload()
  }
+ if(guest)return <div className="account"><b>免登录体验</b><span>{status==='已同步'?'数据仅存此浏览器 · 公共设备请使用隐私窗口':status}</span><button onClick={()=>{
+  session={name:'guest',uid:'guest',revision:0,values:Object.fromEntries(Object.entries(localStorage).filter(([k])=>k.startsWith('guest:')).map(([k,v])=>[k.slice(6),v]))}
+  download()
+ }}>导出备份</button></div>
  const failed=status.startsWith('未保存')
  return <div className="account"><b>{session.name}</b><span role="status">{status}</span>
  {failed&&<><button onClick={download}>导出备份</button>{!blocked&&<button onClick={flush}>重试</button>}</>}
@@ -71,6 +81,7 @@ export function AccountBar(){
 export function Gate({children}:{children:React.ReactNode}){
  const [phase,set]=useState('loading'),[signup,mode]=useState(false),[message,msg]=useState(''),[busy,lock]=useState(false)
  useEffect(()=>{
+  if(guest){set("ready");return}
   const channel=new BroadcastChannel('cm-auth')
   channel.onmessage=()=>{blocked=true;set('changed')}
   fetch('/workspace',{cache:'no-store'}).then(async r=>{

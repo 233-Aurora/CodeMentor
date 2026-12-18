@@ -1,9 +1,11 @@
+import {guest,direct} from './public-mode'
 import {store,headers} from './account'
 import React,{useState,useEffect} from 'react'
 import './models.css'
 const defaults:Record<string,string>={Ollama:'deepseek-r1:1.5b',DeepSeek:'deepseek-flash','魔搭':'','通义千问':'qwen-plus',OpenAI:'','硅基流动':'','自定义':''}
 export type Config={provider:string,address:string,model:string}
 export async function post(path:string,body:any){
+ if(guest)return direct(path,body)
  const r=await fetch(path,{method:'POST',headers:headers(),body:JSON.stringify(body),signal:AbortSignal.timeout(125000)})
  const data=await r.json()
  if(!r.ok)throw Error(data.error||'请检查服务状态')
@@ -62,14 +64,14 @@ export function Settings({current,apply,local,refresh}:{current:Config,apply:(c:
   filter('');scroll.current?.scrollTo(0,0);apply(c);msg('连接成功，已启用 '+c.model)
  }
  if(op==='save'||op==='forget'){remember([]);list([]);info('');filter('');reload(n=>n+1)}
- if(op==='save'||op==='forget'){input('');mark(data.saved);msg(data.saved?'密钥已加密保存':'已删除本机密钥');store.setItem('service.'+c.provider,JSON.stringify(c))}
+ if(op==='save'||op==='forget'){input('');mark(data.saved);msg(data.saved?(guest?'已暂存至本页，刷新后清除':'密钥已加密保存'):'已删除本机密钥');store.setItem('service.'+c.provider,JSON.stringify(c))}
  }catch(e){if(op==='test')remember(verified.filter(x=>x!==c.model));msg((e as Error).message)}finally{lock(false)}
  }
  return <div className="box settings"><b>当前使用　{current.provider} / {current.model}</b><p>选择服务，测试成功后切换。云端按平台计费。</p>
- <fieldset disabled={busy}><div className="chips">{Object.keys(defaults).map(x=><button key={x} aria-pressed={x===c.provider} onClick={()=>choose(x)}>{x}</button>)}</div>
+ <fieldset disabled={busy}><div className="chips">{Object.keys(defaults).filter(x=>!guest||!["Ollama","自定义"].includes(x)).map(x=><button key={x} aria-pressed={x===c.provider} onClick={()=>choose(x)}>{x}</button>)}</div>
  {custom&&<label>{c.provider==='通义千问'?'百炼工作空间 ID · 北京':'HTTPS Base URL'}<input value={c.address} onChange={e=>{mark(false);set({...c,address:e.target.value.trim()})}} placeholder={c.provider==='通义千问'?'ws_xxxxxx':'https://example.org/v1'}/></label>}
  {!offline?<><label>{c.provider==='魔搭'?'魔搭访问令牌':'API Key'} · {saved?'已保存':'未配置'}<input type="password" autoComplete="off" placeholder={saved?'留空复用原密钥':'输入后点击保存密钥'} value={key} onChange={e=>input(e.target.value)}/></label>
- <small>通过 Windows 本机账户加密，独立于 VS Code。请仅向可信服务提供密钥。</small>
+ <small>{guest?"密钥只在本页内存中使用，刷新即清除。浏览器直连模型平台，部分平台可能限制访问。":"通过 Windows 本机账户加密，独立于 VS Code。"}请仅向可信服务提供密钥。</small>
  <div className="chips"><button disabled={!key.trim()} onClick={()=>run('save')}>{saved?'更换密钥':'保存密钥'}</button>{saved&&<><button onClick={()=>run('forget')}>删除密钥</button><button disabled={!!key} onClick={()=>reload(n=>n+1)}>刷新在线模型</button></>}</div></>:<p>本地 Ollama · 不需要密钥</p>}
  <label>模型列表 · {matches.length} / {sorted.length}<input placeholder="搜索模型名称" value={search} onChange={e=>{filter(e.target.value);scroll.current?.scrollTo(0,0)}}/></label>
  {notice&&<small>{notice}</small>}
