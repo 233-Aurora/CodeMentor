@@ -11,7 +11,7 @@ function supported(doc:v.TextDocument){
 }
 
 export function activate(ctx:v.ExtensionContext){
- const backend=new Backend(ctx.asAbsolutePath('out/mentor.py'))
+ const backend=new Backend()
  const model=async():Promise<Model|undefined>=>{
   const raw=await ctx.secrets.get('campus.model')
   if(raw)return JSON.parse(raw)??undefined
@@ -41,7 +41,7 @@ export function activate(ctx:v.ExtensionContext){
    const provider=!c?'demo':c.active==='ollama'&&c.model.startsWith('deepseek-r1:')?'local':c.base==='https://api.deepseek.com'?'deepseek':c.base.includes('.cn-beijing.maas.aliyuncs.com/')?'qwen':c.active
    web.postMessage({type:'status',online:!!c&&c.active!=='ollama',provider:c?.base.replace(/\/+$/,'')==='https://api-inference.modelscope.cn/v1'?'modelscope':provider,text:backend.status+' · '+(c?(c.active==='ollama'?'本地':new URL(c.base).host)+' / '+c.model:'离线模式，尚未配置模型')})
   }
-  backend.changed=status
+
   function follow(){
    const ed=v.window.activeTextEditor
    const n=ed?.selection.active.line
@@ -128,6 +128,6 @@ export function activate(ctx:v.ExtensionContext){
     }catch(e){web.postMessage({answer:(e instanceof Error&&e.name==='TimeoutError'?'服务超时':'本地服务不可用')+' · 离线提示\n'+fallback})}
     finally{busy=false}
    })]
-  view.onDidDispose(()=>{backend.changed=()=>{};clearTimeout(timer);generation++;subs.forEach(s=>s.dispose())})
+  view.onDidDispose(()=>{clearTimeout(timer);generation++;subs.forEach(s=>s.dispose())})
  }}))
 }

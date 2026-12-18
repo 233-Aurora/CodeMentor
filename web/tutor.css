@@ -3,3 +3,17 @@
 .feed p{color:var(--ink);line-height:1.85}
 .feed .mine{width:fit-content;max-width:88%;margin-left:auto;background:var(--soft);padding:9px 15px;border-radius:14px 14px 2px 14px}
 .welcome{text-align:center;padding:40px 0}.welcome .chips{justify-content:center}
+.tutor-layout{display:grid;grid-template-columns:minmax(180px,24%) minmax(0,1fr);gap:18px}
+.conversations.box{display:flex;flex-direction:column;gap:10px;padding:16px;max-height:76vh;overflow:auto}
+.conversations button:not(.primary){display:grid;text-align:left;gap:5px;padding:12px;border-radius:10px;flex-shrink:0}
+.conversations button[aria-current=true]{background:var(--soft);box-shadow:inset 3px 0 #6256ed}
+.conversations span,.conversations small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tutor .attachment{align-items:start;margin:8px 0}
+.attachment details{min-width:0;flex:1;overflow-wrap:anywhere}
+.attachment pre{max-height:160px;overflow:auto}
+.tutor .feed{margin-bottom:14px;overflow-wrap:anywhere;white-space:pre-wrap}
+.samples .example-card{filter:grayscale(1)}
+.samples .example-card .project{background:#8881}
+.samples .example-card>.soft{width:100%;margin-top:6px}
+@media(max-width:800px){.tutor-layout{grid-template-columns:100%}.conversations.box{max-height:210px}}
+

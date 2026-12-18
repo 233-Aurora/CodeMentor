@@ -1,1 +1,1 @@
-{"private":true,"scripts":{"build":"vite build"},"dependencies":{"@types/react":"19","@types/react-dom":"19","lucide-react":"0.468.0","monaco-editor":"0.52.2","react":"19","react-dom":"19","typescript":"5","vite":"7"},"devDependencies":{"playwright-core":"^1.66.0"}}
+{"private":true,"scripts":{"build":"vite build"},"dependencies":{"@types/react":"19","@types/react-dom":"19","fflate":"^0.8.4","lucide-react":"0.468.0","monaco-editor":"0.52.2","pdfjs-dist":"^5.7.284","react":"19","react-dom":"19","typescript":"5","vite":"7"},"devDependencies":{"playwright-core":"^1.66.0"}}

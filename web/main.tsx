@@ -1,8 +1,9 @@
+import {Gate,AccountBar,store} from './account'
 import React,{useState as state,useEffect} from 'react'
 import {Tutor} from './tutor'
 import {Resources} from './resources'
 import {createRoot} from 'react-dom/client'
-import {PanelsTopLeft,FolderKanban,CodeXml,Bot,ListChecks,Settings2,Plus,ArrowRight,Sparkles,Moon,Sun,Send,BookOpen,FileCode2,ChevronRight,GraduationCap,CheckCircle2,Layers,Check,Clock3,Download} from 'lucide-react'
+import {PanelLeft,PanelsTopLeft,FolderKanban,CodeXml,Bot,ListChecks,Settings2,Plus,ArrowRight,Sparkles,Moon,Sun,Send,BookOpen,FileCode2,ChevronRight,GraduationCap,CheckCircle2,Layers,Check,Clock3,Download} from 'lucide-react'
 import {Settings,Config,post} from './settings'
 import {Files,initial,language,Tree} from './files'
 import './workspace.css'
@@ -15,21 +16,30 @@ const icons=[PanelsTopLeft,FolderKanban,CodeXml,Bot,ListChecks,Settings2]
 const ext:Record<string,string>={Python:'py',Java:'java','C++':'cpp'}
 const defaults=['梳理需求与验收条件','设计数据结构','实现核心功能','处理异常和边界情况','编写测试与使用说明']
 function project(name:string,lang:string,goal:string,tasks=defaults,n=0,code=''){
- return {id:crypto.randomUUID(),name,lang,goal,...initial(lang,code),tasks:tasks.map((label,i)=>({label,done:i<n})),chat:[] as {q:string,a:string}[]}
+ return {sample:false,id:crypto.randomUUID() as string,name,lang,goal,...initial(lang,code),tasks:tasks.map((label,i)=>({label,done:i<n})),chat:[] as {q:string,a:string}[]}
 }
 type P=ReturnType<typeof project>
 const examples=()=>[project('图书管理系统','Python','实现图书查询、借阅与归还，库存不足时拒绝借阅。',['创建图书数据模型','实现图书录入','按书名搜索图书','实现借阅与库存校验','实现图书归还','测试边界与异常场景'],3,'class Library:\n    def __init__(self):\n        self.books = {}\n\n    def add(self, title, stock):\n        self.books[title] = stock\n\n    def search(self, title):\n        return self.books.get(title)\n\n    def borrow(self, title):\n        # TODO: 检查图书和库存状态\n        pass\n'),project('校园选课系统','Java','管理选课、退课和课程容量。',defaults,2,'public class Main {\n    public static void main(String[] args) {\n    }\n}'),project('学生成绩分析','C++','读取学生成绩，计算平均分与排名。',defaults,1,'#include <iostream>\n\nint main() {\n    return 0;\n}')]
+const seeds=examples()
+const empty={...project('','Python',''),id:''}
+function restore({code,...raw}:any):P{
+ const x=raw.files?raw:{...raw,...initial(raw.lang,code||'')}
+ const sample=x.sample!==false&&!x.chat.length&&!x.dirs?.length&&seeds.some(t=>
+  t.name===x.name&&t.lang===x.lang&&t.goal===x.goal&&JSON.stringify(t.files)===JSON.stringify(x.files)&&JSON.stringify(t.tasks)===JSON.stringify(x.tasks))
+ return {...x,sample}
+}
 function App(){
- const [ps,set]=state<P[]>(()=>(JSON.parse(localStorage.cmProjects||'null')||examples()).map(({code,...x}:any)=>x.files?x:{...x,...initial(x.lang,code||'')}))
- const [id,choose]=state(localStorage.cmId||ps[0].id), [page,go]=state(0),[dark,theme]=state(localStorage.cmTheme==='dark')
- const [models,list]=state<string[]>([]),[config,pick]=state<Config>(()=>JSON.parse(localStorage.cmConfig||'null')||{provider:'Ollama',address:'',model:localStorage.cmModel||'deepseek-r1:1.5b'})
+ const [folded,fold]=state(store.getItem('navFolded')==='1')
+ const [ps,set]=state<P[]>(()=>(JSON.parse(store.getItem('cmProjects')||'null')||seeds.map(x=>({...x,sample:true}))).map(restore))
+ const [id,choose]=state(store.getItem('cmId')||ps[0]?.id||''), [page,go]=state(0),[dark,theme]=state(store.getItem('cmTheme')==='dark')
+ const [models,list]=state<string[]>([]),[config,pick]=state<Config>(()=>JSON.parse(store.getItem('cmConfig')||'null')||{provider:'Ollama',address:'',model:store.getItem('cmModel')||'deepseek-r1:1.5b'})
  const {model,provider}=config
  const cloud=provider!=='Ollama'
  const [modal,open]=state(false),[q,type]=state(''),[busy,wait]=state(false),[error,err]=state(''),[line,at]=state(1),[task,write]=state(''),[status,msg]=state(''),[storage,warn]=state('')
- const p=ps.find(x=>x.id===id)||ps[0]
- const patch=(change:Partial<P>)=>set(old=>old.map(x=>x.id===p.id?{...x,...change}:x))
- useEffect(()=>{try{localStorage.cmProjects=JSON.stringify(ps);localStorage.cmId=id;warn('')}catch{warn('浏览器保存失败，请下载代码备份。')}},[ps,id])
- useEffect(()=>{document.body.classList.toggle('dark',dark);localStorage.cmTheme=dark?'dark':'light'},[dark])
+ const p=ps.find(x=>x.id===id)||ps[0]||empty
+ const patch=(change:Partial<P>)=>set(old=>old.map(x=>x.id===p.id?{...x,...change,sample:false}:x))
+ useEffect(()=>{try{store.setItem('cmProjects',JSON.stringify(ps));store.setItem('cmId',id);warn('')}catch{warn('账号保存失败，请下载代码备份。')}},[ps,id])
+ useEffect(()=>{document.body.classList.toggle('dark',dark);store.setItem('cmTheme',dark?'dark':'light')},[dark])
  function scan(){msg('正在检测…');fetch('/models').then(r=>r.json()).then(m=>{list(m);msg(m.length?'已检测到 '+m.length+' 个本地模型':'请启动 Ollama 并下载模型')}).catch(()=>msg('服务不可用'))}
  useEffect(scan,[])
  const done=(x:P)=>x.tasks.filter(t=>t.done).length
@@ -70,7 +80,18 @@ function App(){
  }catch(e){(test?msg:err)((e as Error).message)}finally{wait(false)}
  }
  const progress=(x:P)=><><div className="row"><small>任务进度 · {done(x)}/{x.tasks.length}</small><b>{pct(x)}%</b></div><div className="bar"><div style={{width:pct(x)+'%'}}/></div></>
- const cards=<div className="cards">{ps.map((x,i)=><button className="box project" key={x.id} onClick={()=>navigate(2,x)}><div className="row"><span className={'symbol c'+i%3}><FileCode2/></span><small>{x.lang}</small><ChevronRight size={16}/></div><h3>{x.name}</h3>{progress(x)}</button>)}</div>
+ function removeSamples(){
+  if(!confirm('删除全部灰色案例？已转为个人项目的内容会保留。'))return
+  const keep=ps.filter(x=>!x.sample)
+  set(keep)
+  if(p.sample)choose(keep[0]?.id||'')
+ }
+ function adopt(x:P){
+  set(old=>old.map(item=>item.id===x.id?{...item,sample:false}:item))
+  navigate(2,x)
+ }
+ const group=(sample:boolean)=><div className="cards">{ps.filter(x=>x.sample===sample).map((x,i)=><div key={x.id} className={sample?"example-card":""}><button className="box project" style={{width:"100%"}} onClick={()=>navigate(2,x)}><div className="row"><span className={'symbol c'+i%3}><FileCode2/></span><small>{sample?"案例 · ":""}{x.lang}</small><ChevronRight size={16}/></div><h3>{x.name}</h3>{progress(x)}</button>{sample&&<button className="soft" onClick={()=>adopt(x)}>基于案例继续</button>}</div>)}</div>
+ const cards=<>{group(false)}{ps.some(x=>x.sample)&&<section className="samples"><div className="row sub"><h2>学习案例</h2><button disabled={busy} onClick={removeSamples}>一键删除案例</button></div><p>点击卡片浏览。选择继续或修改内容后，案例会转为个人项目。</p>{group(true)}</section>}</>
  const tasks=<div>{p.tasks.map((t,i)=><label className="task" key={i}><input type="checkbox" checked={t.done} onChange={()=>patch({tasks:p.tasks.map((a,j)=>i===j?{...a,done:!a.done}:a)})}/><span>{t.label}</span>{t.label===next&&!t.done&&<small className="tag">下一步</small>}</label>)}</div>
  const chat=<div ref={panel} className="box chat"><div className="row"><Sparkles className="accent" size={20}/><h3>AI 助教</h3><small>{busy?'思考中…':cloud||models.includes(model)?model:'模型未连接'}</small></div>
  {page===2&&file&&<button className="soft reveal" aria-expanded={visible} onClick={()=>toggle(!visible)}>{visible?'收起讲解':'查看本行讲解'} · 第 {line} 行</button>}
@@ -84,22 +105,22 @@ function App(){
  <p>模型可能判断出错，请用实际运行结果核对。</p>
  {history.length>0&&<details key={p.id+page}><summary>历史问答（{history.length}）</summary>{history.map((x,i)=><section key={i}><b>{x.q}</b><p>{format(x.a)}</p></section>)}</details>}</div>
  const content=[
- <><div className="hero"><img src={stack}/><div><small>继续开发　/　{p.lang}</small><h2>{p.name}</h2><p>下一步　{next}</p>{progress(p)}<button className="primary" onClick={()=>navigate(2)}>进入编辑器 <ArrowRight size={17}/></button></div></div>
+ <><div className="hero"><img src={stack}/><div><small>{p.sample?"浏览案例":"继续开发"}　/　{p.lang}</small><h2>{p.name}</h2><p>下一步　{next}</p>{progress(p)}<button className="primary" onClick={()=>navigate(2)}>进入编辑器 <ArrowRight size={17}/></button></div></div>
  <div className="row sub"><h2>我的项目</h2><button onClick={()=>go(1)}>查看全部 <ChevronRight size={15}/></button></div>{cards}
  <div className="lower"><div className="box"><div className="row"><ListChecks className="accent"/><h3>开发计划</h3><button onClick={()=>go(4)}>管理任务</button></div>{tasks}</div><div className="box"><Sparkles className="accent"/><h3>和助教一起拆解任务</h3><p>从「{next}」开始。先明确输入和预期结果，再考虑异常情况。</p><button className="soft" onClick={()=>go(3)}>向助教提问 <ArrowRight size={16}/></button></div></div></>,
  cards,
- <div className="split"><div className="box work"><Files key={p.id} tree={p} patch={changeTree}/><div className="ide">{!file?<p>点击左侧新建文件或导入代码开始。</p>:<><div className="row"><CodeXml/>{file}<a title="下载源码" href={'data:text/plain;charset=utf-8,'+encodeURIComponent(code)} download={file.split("/").pop()}><Download size={18}/></a></div><React.Suspense fallback="编辑器加载中…"><Editor key={p.id+file} code={code} lang={language(file)} dark={dark} save={(code:string)=>set(old=>old.map(x=>x.id===p.id&&x.active===file?{...x,files:{...x.files,[file]:code}}:x))} line={at}/></React.Suspense><small>第 {line} 行 · {storage||'浏览器自动保存'} · 仅编辑，不执行代码</small></>}</div></div>{chat}</div>,
- <Tutor projects={ps} current={p.id} config={config}/>,
+ <div className="split"><div className="box work"><Files key={p.id} tree={p} patch={changeTree}/><div className="ide">{!file?<p>点击左侧新建文件或导入代码开始。</p>:<><div className="row"><CodeXml/>{file}<a title="下载源码" href={'data:text/plain;charset=utf-8,'+encodeURIComponent(code)} download={file.split("/").pop()}><Download size={18}/></a></div><React.Suspense fallback="编辑器加载中…"><Editor key={p.id+file} code={code} lang={language(file)} dark={dark} save={(code:string)=>set(old=>old.map(x=>x.id===p.id&&x.active===file&&x.files[file]!==code?{...x,sample:false,files:{...x.files,[file]:code}}:x))} line={at}/></React.Suspense><small>第 {line} 行 · {storage||'账号自动保存'} · 仅编辑，不执行代码</small></>}</div></div>{chat}</div>,
+ null,
  <div className="box"><h2>{p.name}</h2><p>{p.goal}</p>{progress(p)}{tasks}<form className="row" onSubmit={e=>{e.preventDefault();if(task.trim()){patch({tasks:[...p.tasks,{label:task.trim(),done:false}]});write('')}}}><input value={task} onChange={e=>write(e.target.value)} placeholder="添加自定义任务"/><button className="primary">添加</button></form><p>进度由你手动勾选，未进行自动验收。</p></div>,
- <Settings current={config} local={models} refresh={scan} apply={c=>{pick(c);localStorage.cmConfig=JSON.stringify(c);localStorage.setItem('service.'+c.provider,JSON.stringify(c))}}/>
+ <Settings current={config} local={models} refresh={scan} apply={c=>{pick(c);store.setItem('cmConfig',JSON.stringify(c));store.setItem('service.'+c.provider,JSON.stringify(c))}}/>
  ]
- return <><aside><strong><CodeXml/>CodeMentor</strong><small>学习空间</small>{pages.map((label,i)=>{const Icon=icons[i];return <button key={i} className={page===i?'selected':''} onClick={()=>navigate(i)}><Icon size={19}/>{label}</button>})}<footer><GraduationCap/>个人学习空间</footer></aside>
- <main><header className="row"><Layers size={18}/>软件工程实践 <ChevronRight size={15}/>{pages[page]}<button title="切换主题" onClick={()=>theme(!dark)}>{dark?<Sun/>:<Moon/>}</button></header>
- <article className={'page'+page}><div className="row head"><h1>{pages[page]}</h1>{page<2?<button className="primary" onClick={()=>open(true)}><Plus size={18}/>新建项目</button>:page<5&&page!==3?<select value={p.id} onChange={e=>navigate(page,ps.find(x=>x.id===e.target.value))}>{ps.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select>:null}</div>
- {storage&&<p role="alert">{storage}</p>}{content[page]}</article></main>
- {modal&&<div className="overlay"><form className="box" onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);const get=(k:string)=>String(data.get(k)).trim();if(!get('name')||!get('goal'))return;const x=project(get('name'),get('lang'),get('goal'));set([x,...ps]);open(false);navigate(4,x)}}>
- <h2>新建项目</h2><label>项目名称<input autoFocus name="name" required maxLength={45} pattern={".*\\S.*"}/></label><label>编程语言<select name="lang">{Object.keys(ext).map(l=><option key={l}>{l}</option>)}</select></label><label>项目目标<textarea required maxLength={800} name="goal" placeholder="需要解决什么问题？"/></label><div className="row"><button type="button" onClick={()=>open(false)}>取消</button><button className="primary">创建并规划</button></div></form></div>}
+ return <><aside className={folded?'nav-folded':''}><strong><CodeXml/>CodeMentor</strong><small>学习空间</small>{pages.map((label,i)=>{const Icon=icons[i];return <button key={i} className={page===i?'selected':''} onClick={()=>navigate(i)}><Icon size={19}/>{label}</button>})}<footer><GraduationCap/>个人学习空间</footer></aside>
+ <main className={page===3?'chat-page':''}><button className="nav-toggle" title={folded?'展开导航':'收起导航'} aria-expanded={!folded} onClick={()=>{fold(!folded);store.setItem('navFolded',folded?'0':'1')}}><PanelLeft size={20}/></button><AccountBar/><header className="row"><Layers size={18}/>软件工程实践 <ChevronRight size={15}/>{pages[page]}<button title="切换主题" onClick={()=>theme(!dark)}>{dark?<Sun/>:<Moon/>}</button></header>
+ <article className={'page'+page}><div className="row head"><h1>{pages[page]}</h1>{page<2||(!ps.length&&[2,4].includes(page))?<button className="primary" onClick={()=>open(true)}><Plus size={18}/>新建项目</button>:page<5&&page!==3?<select value={p.id} onChange={e=>navigate(page,ps.find(x=>x.id===e.target.value))}>{ps.map(x=><option key={x.id} value={x.id}>{x.sample?"案例 · ":""}{x.name}</option>)}</select>:null}</div>
+ <div hidden={page!==3}><Tutor visible={page===3} projects={ps} current={p.id} config={config}/></div>{storage&&<p role="alert">{storage}</p>}{!ps.length&&[0,1,2,4].includes(page)?<div className="box">还没有项目，点击「新建项目」开始编程。</div>:content[page]}</article></main>
+ {modal&&<div className="overlay"><form className="box" onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);const get=(k:string)=>String(data.get(k)).trim();if(!get('name')||!get('goal'))return;const x=project(get('name'),get('lang'),get('goal'),get('goal').split(/\r?\n/).map(t=>t.trim()).filter(Boolean));set([x,...ps]);open(false);navigate(2,x)}}>
+ <h2>新建项目</h2><label>项目名称<input autoFocus name="name" required maxLength={45} pattern={".*\\S.*"}/></label><label>编程语言<select name="lang">{Object.keys(ext).map(l=><option key={l}>{l}</option>)}</select></label><label>开发规划<textarea required maxLength={800} name="goal" placeholder="每行写一个开发任务"/></label><div className="row"><button type="button" onClick={()=>open(false)}>取消</button><button className="primary">创建并进入编程</button></div></form></div>}
  </>
 }
-createRoot(document.getElementById('root')!).render(<App/>)
+createRoot(document.getElementById('root')!).render(<Gate><App/></Gate>)
 

@@ -2,15 +2,15 @@
   "name": "codementor-campus",
   "publisher": "campus-local",
   "displayName": "CodeMentor 高校编程助教",
-  "version": "0.8.0",
+  "version": "1.0.0",
   "activationEvents":["onStartupFinished","onLanguage:python","onLanguage:java","onLanguage:cpp"],
   "engines": {
     "vscode": "^1.95.0"
   },
   "main": "./out/extension.js",
   "scripts": {
-    "build": "tsc && node -e \"require('fs').copyFileSync('../mentor.py','out/mentor.py')\"",
-    "package": "vsce package --no-dependencies --allow-missing-repository"
+    "build": "tsc",
+    "package": "npm run build && vsce package --no-dependencies --allow-missing-repository"
   },
   "contributes": {
     "viewsContainers": {

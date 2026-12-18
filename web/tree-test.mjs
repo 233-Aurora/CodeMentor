@@ -1,15 +1,20 @@
+import {testSpace,synced} from './test-space.mjs'
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
 const browser=await chromium.launch({channel:'msedge'})
 try{
  const p=await browser.newPage()
+ await testSpace(p)
  p.setDefaultTimeout(5500)
  await p.goto('http://localhost:5173')
+ await p.getByText('进入编辑器').waitFor()
+ await synced(p)
  await p.evaluate(()=>{
   const ps=JSON.parse(localStorage.cmProjects)
   ps[0].chat=[{q:'test',a:'请先描述预期行为与实际结果的差异，我们从问题定位开始。'},{q:'abc',a:'**正常讲解**'}]
   localStorage.cmProjects=JSON.stringify(ps)
  })
+ await synced(p)
  await p.reload()
  const click=name=>p.getByRole('button',{name,exact:true}).click()
  await click('进入编辑器')
@@ -44,6 +49,7 @@ try{
  await p.getByTitle('pkg/code.py').waitFor()
  await p.locator('.files input[type=file]').first().setInputFiles([{name:'code.py',mimeType:'text/plain',buffer:Buffer.from('changed')}])
  await p.getByText(/跳过 1 个/).waitFor()
+ await synced(p)
  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.cmProjects)[0].files['pkg/code.py']),'print(42)')
  await p.locator('.files input[type=file]').last().evaluate(el=>{
   const data=new DataTransfer()
@@ -54,6 +60,7 @@ try{
   el.dispatchEvent(new Event('change',{bubbles:true}))
  })
  await p.getByTitle('pkg/module/tests/test.py').waitFor()
+ await synced(p)
  await p.reload()
  await click('在线编程')
  await p.getByTitle('pkg/code.py').waitFor()

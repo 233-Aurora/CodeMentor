@@ -2,7 +2,23 @@
 
 面向软件工程课程的编程助教，包含本地网页和 VS Code 扩展。支持 Python、Java、C++，提供按需代码讲解、学习资源、项目规划和多模型问答。
 
-## Windows 本地启动
+**[下载 VS Code 插件 1.0.0](https://github.com/233-Aurora/CodeMentor/raw/refs/heads/main/extension/codementor-campus-1.0.0.vsix)**　·　**[下载网页版 ZIP](https://github.com/233-Aurora/CodeMentor/archive/refs/heads/main.zip)**　·　[查看网页预览](docs/editor.png)
+
+### 在 VS Code 中使用
+
+下载上面的 `.vsix` 文件，打开 VS Code 桌面版 1.95 或更高版本。按 `Ctrl+Shift+X`，点击扩展面板右上角的 **… → 从 VSIX 安装**，选中下载的文件。打开 Python、Java 或 C++ 文件，点击左侧 **CodeMentor** 即可查看提示。插件可独立使用。[插件详细说明](extension/README.md)
+
+### 打开网页版（Windows）
+
+1. 首次使用请安装 [Python](https://www.python.org/downloads/windows/) 和 [Node.js](https://nodejs.org/)，确保已加入 PATH。推荐 Python 3.14 和 Node.js 24。
+2. 下载上方 ZIP，**解压后双击 `Start-CodeMentor.cmd`**。首次运行会联网安装依赖、构建网页并自动打开浏览器。
+3. 注册后可以从案例开始编程。使用期间保留启动窗口，以后双击同一个文件即可重新打开。
+
+网页目前在你的电脑上运行，尚无公网体验地址。服务启动后也可以[打开本机网页](http://localhost:5173/)。使用云端 AI 时，请在模型设置中配置自己的密钥。
+
+![CodeMentor 网页版的项目文件、代码编辑器与逐行讲解](docs/editor.png)
+
+## 开发者手动启动（Windows）
 
 开发环境使用 Python 3.14、Node.js 24。在仓库根目录运行以下 PowerShell 命令。
 
@@ -14,7 +30,7 @@ npm.cmd --prefix web run build
 .\Start-CodeMentor.cmd
 ```
 
-访问 http://localhost:5173/ 。项目存储在浏览器中，编辑器不执行学生代码。模型设置支持本机 Ollama 和云端服务。网页密钥由 Windows 当前账户加密，云端提问会发送上下文并可能产生费用。不要提交密钥或真实学生信息。
+访问 http://localhost:5173/ 。注册个人账号后，项目和对话保存在本机服务器的 SQLite 数据库中，编辑器不执行学生代码。模型设置支持本机 Ollama 和云端服务。网页密钥由 Windows 当前账户加密，云端提问会发送上下文并可能产生费用。不要提交密钥或真实学生信息。
 
 ## VS Code 扩展
 
@@ -24,8 +40,18 @@ npm.cmd --prefix extension run build
 npm.cmd --prefix extension run package -- --skip-license
 ```
 
-通过 VS Code 的“从 VSIX 安装”加载生成的包。目前扩展默认使用用户目录下 Desktop/面试/.venv/Scripts/python.exe，若路径不同请在 extension/backend.ts 中调整后重新构建。扩展独立使用 VS Code 密钥存储。
+通过 VS Code 的“从 VSIX 安装”加载生成的包。插件 1.0.0 直接从 VS Code 调用模型，无需 Python。网页端仍使用 Python，密钥与扩展分开保存。
 
 ## 测试
 
 在根目录执行 `.\.venv\Scripts\python.exe -m unittest` 和 `node --test extension/*.test.cjs`。网页交互测试需要本机 Edge 和已启动的网页服务。根目录 index.html 是早期离线原型，PRD.md 包含尚未实现的规划。
+
+## 多用户试用
+
+首次使用请注册，登录有效期 7 天。跨浏览器访问同一服务时，使用相同账号并刷新即可读取保存的项目、任务、聊天和偏好。编辑后等待“已同步”再关闭。当前不支持多人同时协作，旧窗口提交时若检测到版本冲突，请导出备份后刷新。
+
+旧版单机用户从原浏览器打开同一网址，点击“导入旧项目”。只复制项目、文件和项目内问答，不自动迁移独立对话和旧密钥。旧数据仍保留在浏览器，勿在公用浏览器中存放私人资料。
+
+默认只监听本机。尚未部署公网。生产环境需配置受信任的 HTTPS 反向代理，保留 Host，设置 CM_SITE_ORIGIN 为对应 HTTPS 源，并配置注册限制、访问频率控制、容量及备份。远程模式禁用自定义模型地址。模型访问令牌由服务端 Windows 用户加密，本地推理使用服务器上的 Ollama。请勿分发 .campus.sqlite、.web-keys.sqlite 或其辅助文件。项目正文和对话在服务器上未加密，需控制主机文件访问。
+
+运行 .venv/Scripts/python.exe verify_accounts.py 使用临时数据库验证两个用户与跨浏览器同步。其他浏览器测试使用模拟账户。

@@ -1,9 +1,10 @@
+import {store,headers} from './account'
 import React,{useState,useEffect} from 'react'
 import './models.css'
 const defaults:Record<string,string>={Ollama:'deepseek-r1:1.5b',DeepSeek:'deepseek-flash','魔搭':'','通义千问':'qwen-plus',OpenAI:'','硅基流动':'','自定义':''}
 export type Config={provider:string,address:string,model:string}
 export async function post(path:string,body:any){
- const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(125000)})
+ const r=await fetch(path,{method:'POST',headers:headers(),body:JSON.stringify(body),signal:AbortSignal.timeout(125000)})
  const data=await r.json()
  if(!r.ok)throw Error(data.error||'请检查服务状态')
  return data
@@ -20,7 +21,7 @@ export function Settings({current,apply,local,refresh}:{current:Config,apply:(c:
  const matches=sorted.filter(x=>x.toLowerCase().includes(search.trim().toLowerCase()))
  function remember(ids:string[]){
   rank(ids)
-  localStorage.setItem(slot,JSON.stringify(ids))
+  store.setItem(slot,JSON.stringify(ids))
  }
  useEffect(()=>{
   if(offline||!saved)return
@@ -36,7 +37,7 @@ export function Settings({current,apply,local,refresh}:{current:Config,apply:(c:
  useEffect(()=>{
  let alive=true
  input('');mark(false);list([]);msg('');filter('');info('')
- rank(JSON.parse(localStorage.getItem(slot)||'[]'))
+ rank(JSON.parse(store.getItem(slot)||'[]'))
  if(!offline&&(!custom||c.address)){
  const timer=setTimeout(()=>post('/cloud/status',c).then(r=>{if(alive)mark(r.saved)}).catch(e=>{if(alive)info(e.message)}),220)
  return ()=>{clearTimeout(timer);alive=false}
@@ -45,7 +46,7 @@ export function Settings({current,apply,local,refresh}:{current:Config,apply:(c:
  function choose(provider:string){
  if(provider===c.provider)return
  mark(false)
- const record=JSON.parse(localStorage.getItem('service.'+provider)||'null')
+ const record=JSON.parse(store.getItem('service.'+provider)||'null')
  set(record||{provider,address:'',model:defaults[provider]})
  }
  async function run(op:string){
@@ -61,7 +62,7 @@ export function Settings({current,apply,local,refresh}:{current:Config,apply:(c:
   filter('');scroll.current?.scrollTo(0,0);apply(c);msg('连接成功，已启用 '+c.model)
  }
  if(op==='save'||op==='forget'){remember([]);list([]);info('');filter('');reload(n=>n+1)}
- if(op==='save'||op==='forget'){input('');mark(data.saved);msg(data.saved?'密钥已加密保存':'已删除本机密钥');localStorage.setItem('service.'+c.provider,JSON.stringify(c))}
+ if(op==='save'||op==='forget'){input('');mark(data.saved);msg(data.saved?'密钥已加密保存':'已删除本机密钥');store.setItem('service.'+c.provider,JSON.stringify(c))}
  }catch(e){if(op==='test')remember(verified.filter(x=>x!==c.model));msg((e as Error).message)}finally{lock(false)}
  }
  return <div className="box settings"><b>当前使用　{current.provider} / {current.model}</b><p>选择服务，测试成功后切换。云端按平台计费。</p>

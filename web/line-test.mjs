@@ -1,8 +1,10 @@
+import {testSpace,synced} from './test-space.mjs'
 import {chromium} from 'playwright-core'
 import assert from 'node:assert/strict'
 const b=await chromium.launch({channel:'msedge'})
 try{
  const p=await b.newPage()
+ await testSpace(p)
  p.setDefaultTimeout(12000)
  await p.goto('http://localhost:5173')
  await p.getByText('进入编辑器').click()

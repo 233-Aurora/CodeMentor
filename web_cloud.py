@@ -6,7 +6,7 @@ from contextlib import closing
 from pathlib import Path
 from urllib.parse import urlsplit
 import httpx
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from mentor import answer, explain_error
@@ -39,7 +39,12 @@ def protect(data, decrypt=False):
         ct.windll.kernel32.LocalFree(ct.c_void_p(out.data))
 
 
+from typing import Annotated
+
+Picture = Annotated[str, Field(max_length=1600000, pattern=r'^data:image/jpeg;base64,/9j/[A-Za-z0-9+/]*={0,2}$')]
+
 class Cloud(BaseModel):
+    images: list[Picture] = Field(default_factory=list,max_length=4)
     provider: str
     address: str = ''
     model: str = ''
@@ -58,8 +63,8 @@ class Cloud(BaseModel):
         raise ValueError
 
 
-def vault(action, base, key):
-    slot = hashlib.sha256(base.encode()).hexdigest()
+def vault(action, base, key, owner):
+    slot = hashlib.sha256((owner+"|"+base).encode()).hexdigest()
     with closing(sqlite3.connect(DB)) as db, db:
         db.execute('create table if not exists keys (id text primary key, value blob)')
         if action=='forget':
@@ -72,7 +77,13 @@ def vault(action, base, key):
 
 
 @router.post('/cloud/{action}')
-async def cloud(action:str, c:Cloud):
+async def cloud(action:str, c:Cloud, request:Request):
+    if request.state.secure and c.provider=="自定义":
+        return JSONResponse({"error":"远程访问仅开放预设服务商"},403)
+    return await cloud_for(action,c,request.state.user["id"])
+
+
+async def cloud_for(action:str, c:Cloud, owner:str):
     def fail(message):
         return JSONResponse({'error':message},400)
     if action not in ('status','save','forget','list','test','ask'):
@@ -81,7 +92,7 @@ async def cloud(action:str, c:Cloud):
         base=c.base()
         if action=='save' and not re.fullmatch(r'[\x21-\x7e]+',c.key.strip()):
             return fail('请填写有效密钥')
-        key=vault(action,base,c.key.strip())
+        key=vault(action,base,c.key.strip(),owner)
     except (ValueError,OSError,sqlite3.Error):
         return fail('请检查工作空间 ID、HTTPS 地址或本机密钥存储。')
     if action in ('status','save','forget'):
@@ -92,7 +103,7 @@ async def cloud(action:str, c:Cloud):
     cfg={'active':active,'providers':{active:{'base':base,'model':c.model}}}
     question=c.question if action=='ask' else '请简短回复连接成功'
     try:
-        result=await answer(question,cfg,credentials=key,listing=action=='list')
+        result=await answer(question,cfg,credentials=key,listing=action=='list',**({'images':c.images} if c.images and action=='ask' else {}))
         if action=='list':
             return {'models':[x for x in result if key not in x]}
         return {'text':result.replace(key,'[已隐藏]')}
