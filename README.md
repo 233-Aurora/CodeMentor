@@ -1,6 +1,6 @@
 # CodeMentor
 
-## [🚀 打开 CodeMentor 在线体验](https://codementor-aurora-campus.resolutehoneydew16.chatgpt.site/)
+## [🚀 打开 CodeMentor 在线体验](https://233-aurora.github.io/CodeMentor/)
 
 点击即可使用，免安装、免登录。打开示例项目，选中一行代码，点击「查看本行讲解」即可开始。也可以新建项目或导入自己的代码。
 
@@ -60,6 +60,6 @@ npm.cmd --prefix extension run package -- --skip-license
 
 旧版单机用户从原浏览器打开同一网址，点击“导入旧项目”。只复制项目、文件和项目内问答，不自动迁移独立对话和旧密钥。旧数据仍保留在浏览器，勿在公用浏览器中存放私人资料。
 
-多用户后端默认只监听本机。在线版使用独立的静态构建（`npm.cmd --prefix web run build -- --mode guest --outDir ../.verify/guest-dist`），不连接本机数据库。生产环境需配置受信任的 HTTPS 反向代理，保留 Host，设置 CM_SITE_ORIGIN 为对应 HTTPS 源，并配置注册限制、访问频率控制、容量及备份。远程模式禁用自定义模型地址。模型访问令牌由服务端 Windows 用户加密，本地推理使用服务器上的 Ollama。请勿分发 .campus.sqlite、.web-keys.sqlite 或其辅助文件。项目正文和对话在服务器上未加密，需控制主机文件访问。
+多用户后端默认只监听本机。在线版使用独立的静态构建（`npm.cmd --prefix web run build -- --mode guest --base /CodeMentor/ --outDir ../.verify/guest-dist`），不连接本机数据库。生产环境需配置受信任的 HTTPS 反向代理，保留 Host，设置 CM_SITE_ORIGIN 为对应 HTTPS 源，并配置注册限制、访问频率控制、容量及备份。远程模式禁用自定义模型地址。模型访问令牌由服务端 Windows 用户加密，本地推理使用服务器上的 Ollama。请勿分发 .campus.sqlite、.web-keys.sqlite 或其辅助文件。项目正文和对话在服务器上未加密，需控制主机文件访问。
 
 运行 .venv/Scripts/python.exe verify_accounts.py 使用临时数据库验证两个用户与跨浏览器同步。其他浏览器测试使用模拟账户。
