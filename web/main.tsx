@@ -3,6 +3,8 @@ import {guest} from './public-mode'
 import {Gate,AccountBar,store} from './account'
 import React,{useState as state,useEffect} from 'react'
 import {Tutor} from './tutor'
+import {Markdown} from './markdown'
+import {recordLearning,removeLearning} from './learning'
 import {Resources} from './resources'
 import {createRoot} from 'react-dom/client'
 import {PanelLeft,PanelsTopLeft,FolderKanban,CodeXml,Bot,ListChecks,Settings2,Plus,ArrowRight,Sparkles,Moon,Sun,Send,BookOpen,FileCode2,ChevronRight,GraduationCap,CheckCircle2,Layers,Check,Clock3,Download} from 'lucide-react'
@@ -53,7 +55,7 @@ function App(){
  useEffect(()=>{toggle(false);received(null)},[page,p.id,file,line,targetLine()])
  function targetLine(){return code.split('\n')[line-1]}
  const history=p.chat.filter(x=>x!==fresh&&!x.a.includes('请先描述预期行为与实际结果的差异'))
- function format(text:string){return text.split(/(\*\*[^*]+\*\*)/g).map((part,i)=>i%2?<b key={i}>{part.slice(2,-2)}</b>:part)}
+
  const lines=React.useMemo(()=>code.split('\n'),[code])
  const target=lines[line-1]?.trim()||''
  const [analysis,setAnalysis]=state<{topic:string,why:string,next:string}|null>(null)
@@ -77,6 +79,7 @@ function App(){
   function navigate(i:number,x=p){choose(x.id);go(i);err('');type('');at(1);write('')}
  async function ask(question:string,test=false){
  if(!question.trim()||busy||!file)return
+ if(!test)recordLearning({project:p.id,kind:'question',text:question,file,line});
  show(file+' · 第 '+line+' 行');tick(0);wait(true);err('');if(test)msg('正在连接模型…')
  try{
  const start=performance.now()
@@ -95,12 +98,14 @@ function App(){
  function deleteProject(x:P){
   if(x.sample||busy)return
   if(!confirm('永久删除项目「'+x.name+'」及其文件、任务和项目内问答？'))return
+  removeLearning(x.id)
   const remaining=ps.filter(item=>item.id!==x.id)
   set(remaining)
   if(id===x.id)choose(remaining[0]?.id||'')
  }
  function removeSamples(){
   if(!confirm('删除全部灰色案例？已转为个人项目的内容会保留。'))return
+  ps.filter(x=>x.sample).forEach(x=>removeLearning(x.id))
   const keep=ps.filter(x=>!x.sample)
   set(keep)
   if(p.sample)choose(keep[0]?.id||'')
@@ -113,16 +118,16 @@ function App(){
  const cards=<>{group(false)}{ps.some(x=>x.sample)&&<section className="samples"><div className="row sub"><h2>学习案例</h2><button disabled={busy} onClick={removeSamples}>一键删除案例</button></div><p>点击卡片浏览。选择继续或修改内容后，案例会转为个人项目。</p>{group(true)}</section>}</>
  const tasks=<div>{p.tasks.map((t,i)=><label className="task" key={i}><input type="checkbox" checked={t.done} onChange={()=>patch({tasks:p.tasks.map((a,j)=>i===j?{...a,done:!a.done}:a)})}/><span>{t.label}</span>{t.label===next&&!t.done&&<small className="tag">下一步</small>}</label>)}</div>
  const chat=<div ref={panel} className="box chat"><div className="row"><Sparkles className="accent" size={20}/><h3>AI 助教</h3><small>{busy?'思考中…':cloud||models.includes(model)?model:'模型未连接'}</small></div>
- {page===2&&file&&<button className="soft reveal" aria-expanded={visible} onClick={()=>toggle(!visible)}>{visible?'收起讲解':'查看本行讲解'} · 第 {line} 行</button>}
+ {page===2&&file&&<button className="soft reveal" aria-expanded={visible} onClick={()=>{if(!visible&&target&&p.id)recordLearning({project:p.id,kind:'topic',text:analysis?.topic||hint?.topic||'当前行讲解',file,line});toggle(!visible)}}>{visible?'收起讲解':'查看本行讲解'} · 第 {line} 行</button>}
  {page===2&&visible&&file&&<div className="inline-help"><b>{file} · 第 {line} 行 · {analysis?.topic||hint?.topic||'当前行'}</b><code>{target.slice(0,160)||'空行'}</code><p>{why}</p><b>下一步建议</b><p>{advice}</p>{hint&&<Resources lang={language(file)} line={target} hint={hint}/>}</div>}
  {busy&&<p role="status">{pending} · 正在生成讲解 {seconds} 秒</p>}
  {error&&<p role="alert">{error}</p>}
  <div className="chips">{['AI 讲解当前行和下一步','怎么设计边界测试？','给我下一步思路'].map(x=><button key={x} disabled={busy||!file} onClick={()=>ask(x)}>{x}</button>)}</div>
- {!busy&&fresh&&p.chat[0]===fresh&&<section aria-live="polite"><b>{fresh.q}</b><p>{format(fresh.a)}</p></section>}
+ {!busy&&fresh&&p.chat[0]===fresh&&<section aria-live="polite"><b>{fresh.q}</b><Markdown text={fresh.a}/></section>}
  <form className="ask" onSubmit={e=>{e.preventDefault();ask(q)}}><textarea maxLength={1500} value={q} disabled={busy} onChange={e=>type(e.target.value)} placeholder="输入你的问题…" /><button className="primary" disabled={busy||!file||!q.trim()} title="发送"><Send size={16}/></button></form>
  <small>{cloud?'直接发送至 '+provider+' · 可能计费':'本机 Ollama'} · 含项目目标、任务、附近代码和其他文件声明</small>
  <p>模型可能判断出错，请用实际运行结果核对。</p>
- {history.length>0&&<details key={p.id+page}><summary>历史问答（{history.length}）</summary>{history.map((x,i)=><section key={i}><b>{x.q}</b><p>{format(x.a)}</p></section>)}</details>}</div>
+ {history.length>0&&<details key={p.id+page}><summary>历史问答（{history.length}）</summary>{history.map((x,i)=><section key={i}><b>{x.q}</b><Markdown text={x.a}/></section>)}</details>}</div>
  const content=[
  <><div className="hero"><img src={stack}/><div><small>{p.sample?"浏览案例":"继续开发"}　/　{p.lang}</small><h2>{p.name}</h2><p>下一步　{next}</p>{progress(p)}<button className="primary" onClick={()=>navigate(2)}>进入编辑器 <ArrowRight size={17}/></button></div></div>
  <div className="row sub"><h2>我的项目</h2><button onClick={()=>go(1)}>查看全部 <ChevronRight size={15}/></button></div>{cards}

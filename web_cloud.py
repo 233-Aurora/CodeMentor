@@ -44,6 +44,7 @@ from typing import Annotated
 Picture = Annotated[str, Field(max_length=1600000, pattern=r'^data:image/jpeg;base64,/9j/[A-Za-z0-9+/]*={0,2}$')]
 
 class Cloud(BaseModel):
+    detailed: bool = False
     images: list[Picture] = Field(default_factory=list,max_length=4)
     provider: str
     address: str = ''
@@ -103,7 +104,7 @@ async def cloud_for(action:str, c:Cloud, owner:str):
     cfg={'active':active,'providers':{active:{'base':base,'model':c.model}}}
     question=c.question if action=='ask' else '请简短回复连接成功'
     try:
-        result=await answer(question,cfg,credentials=key,listing=action=='list',**({'images':c.images} if c.images and action=='ask' else {}))
+        result=await answer(question,cfg,credentials=key,listing=action=='list',detailed=c.detailed and action=='ask',**({'images':c.images} if c.images and action=='ask' else {}))
         if action=='list':
             return {'models':[x for x in result if key not in x]}
         return {'text':result.replace(key,'[已隐藏]')}

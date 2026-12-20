@@ -72,6 +72,7 @@ async def models():
         return []
 
 class Question(BaseModel):
+    detailed: bool = False
     images: list[Picture] = Field(default_factory=list,max_length=4)
     model: str
     question: str = Field(min_length=1,max_length=12000)
@@ -82,7 +83,7 @@ async def ask(q:Question):
         return JSONResponse({"error":"请启动 Ollama 并在模型设置中选择已安装的模型。"},400)
     config={"active":"ollama","providers":{"ollama":{"model":q.model,"base":BASE+"/v1"}}}
     try:
-        text=await answer(q.question,config,**({"images":q.images} if q.images else {}))
+        text=await answer(q.question,config,detailed=q.detailed,**({"images":q.images} if q.images else {}))
         return {"text":re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()}
     except (httpx.HTTPError,ValueError,LookupError,AttributeError,TypeError):
         return JSONResponse({"error":"模型未能返回有效回答，请缩短问题或检查 Ollama。"},502)
