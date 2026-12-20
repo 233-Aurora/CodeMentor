@@ -19,7 +19,7 @@ export async function snapshot(ed:v.TextEditor){
   const j=i+Math.max(0,n-10)
   return (j+1)+' '+doc.lineAt(j).text.slice(0,240)
  }).join('\n')
- const files=await v.workspace.findFiles(new v.RelativePattern(root,'**/*.{py,cpp,cxx,cc,h,hpp,java}'),'**/{.git,.venv,venv,node_modules,out,build,target}/**',150)
+ const files=await v.workspace.findFiles(new v.RelativePattern(root,'**/*.{py,cpp,cxx,cc,h,hpp,java,js,jsx,mjs,ts,tsx,html,css,sql}'),'**/{.git,.venv,venv,node_modules,out,build,target}/**',150)
  const names:string[]=[], defs:string[]=[]
  const words=new Set(part.match(/[a-zA-Z_]\w{2,}/g))
  for(const u of files){

@@ -1,3 +1,4 @@
+import {frontLesson} from './web-lesson'
 type Rule=[RegExp,string,string,string,string]
 const flow='controlflow.html#'
 const rules:Rule[]=[
@@ -17,8 +18,53 @@ const rules:Rule[]=[
  [/\w+\s*\(/,'函数调用','调用函数或方法，实参决定此次调用的输入。','查看定义，核对参数、返回值和可能的副作用。','reference/expressions.html#calls']
 ]
 export function lesson(lang:string,line:string){
+ const front=frontLesson(lang,line)
+ if(front)return front
  const s=line.trim()
  if(s.length>3000||!s||/^(#(?!include)|\/\/)/.test(s))return
+ if(lang==='python'){
+  const pair=s.match(/^["']([^"']+)["']\s*:\s*(.*?)(?:,\s*)?$/)
+  const list=pair?.[2].match(/^\[([^\]]*)\]/)
+  if(pair&&list){
+   const items=list[1].split(',').map(x=>x.trim()).filter(Boolean)
+   return {
+    topic:'字典中的列表',
+    why:'字典键「'+pair[1]+'」对应一个列表'+(items.length?'，其中依次放入 '+items.join('、')+'。':'，目前列表为空。')+' 方括号创建列表，此处保存这些对象的引用。',
+    next:'查看列表中各名称的定义，确认调用方如何使用这些对象。',
+    url:'https://docs.python.org/zh-cn/3/tutorial/datastructures.html#more-on-lists',
+    label:'Python · 列表'
+   }
+  }
+  const entry=s.match(/^["']([^"']+)["']\s*:\s*([\w.]+)((?:\[["'][^"']+["']\])+)/)
+  if(entry){
+   const keys=Array.from(entry[3].matchAll(/\[["']([^"']+)["']\]/g),m=>m[1])
+   return {
+    topic:'字典键值访问',
+    why:'这一行给字典项「'+entry[1]+'」提供值。先从 '+entry[2]+' 读取「'+keys[0]+'」'+(keys.length>1?'，再从得到的对象读取「'+keys.slice(1).join('」「')+'」':'')+'。',
+    next:'查看 '+entry[2]+' 的定义，确认各层键都存在，且中间结果支持按键访问。',
+    url:'https://docs.python.org/zh-cn/3/library/stdtypes.html#mapping-types-dict',
+    label:'Python · 映射类型与字典'
+   }
+  }
+  if(pair&&pair[2]){
+   return {
+    topic:'字典键值项',
+    why:'这一行将表达式「'+pair[2]+'」作为键「'+pair[1]+'」对应的值。',
+    next:'查看右侧表达式的结果，确认它符合调用方需要的类型。',
+    url:'https://docs.python.org/zh-cn/3/library/stdtypes.html#mapping-types-dict',
+    label:'Python · 字典'
+   }
+  }
+  if(/^[\w.]+\s*=\s*\{$/.test(s)||s==='}'){
+   return {
+    topic:'字典定义',
+    why:s==='}'?'右花括号结束字典定义。':'左花括号开始构造字典，后续键值项组成映射并赋给左侧变量。',
+    next:'检查各键是否重复，确认对应值的类型。',
+    url:'https://docs.python.org/zh-cn/3/tutorial/datastructures.html#dictionaries',
+    label:'Python · 字典'
+   }
+  }
+ }
  const rule=rules.find(([re,topic])=>re.test(s)&&(lang==='python'||!['字典与键查询','列表操作','上下文与文件读写'].includes(topic)))
  if(!rule)return
  const [,topic,why,next,path]=rule

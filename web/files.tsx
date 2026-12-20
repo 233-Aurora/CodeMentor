@@ -2,12 +2,15 @@ import React,{useState} from 'react'
 import {FilePlus2,FolderPlus,FileCode2,Folder,PenLine,Trash2,ChevronRight,ChevronDown,Upload} from 'lucide-react'
 export type Tree={files:Record<string,string>,dirs:string[],active:string}
 export function initial(lang:string,code:string):Tree{
- const active=lang==='Java'?'Main.java':lang==='Python'?'main.py':'main.cpp'
+ const names:Record<string,string>={Java:'Main.java',Python:'main.py','C++':'main.cpp',JavaScript:'main.js',TypeScript:'main.ts',HTML:'index.html',CSS:'style.css',SQL:'queries.sql'}
+ const active=names[lang]||'main.cpp'
  return {active,files:{[active]:code},dirs:[]}
 }
 export function language(path:string){
  const ext=path.split('.').pop()!.toLowerCase()
  if(['h','hpp','cpp','cxx','cc'].includes(ext))return 'cpp'
+ const front:Record<string,string>={js:'javascript',mjs:'javascript',jsx:'javascript',ts:'typescript',tsx:'typescript',html:'html',htm:'html',css:'css',sql:'sql'}
+ if(front[ext])return front[ext]
  return ext==='py'?'python':ext==='java'?'java':'plaintext'
 }
 

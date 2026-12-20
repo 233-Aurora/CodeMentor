@@ -69,7 +69,7 @@ export function Tutor({projects,current,config,visible}:{projects:Project[],curr
   for(const file of selected){
    const path=file.webkitRelativePath||file.name
    const documentFile=media.current===input&&formats.split(',').includes('.'+path.split('.').pop()!.toLowerCase())
-   if(!documentFile&&!/\.(py|java|cpp|cc|cxx|h|hpp|c|js|ts|tsx|jsx|sql|md|txt)$/i.test(path)||/(^|\/)(\.|node_modules\/|venv\/|build\/|dist\/)|secret|credential|password|token|api[_-]?key/i.test(path)||(!documentFile&&file.size>32000)||next.length>=20||next.some(x=>x.path===path)){
+   if(!documentFile&&!/\.(py|java|cpp|cc|cxx|h|hpp|c|js|mjs|ts|tsx|jsx|html|css|sql|md|txt)$/i.test(path)||/(^|\/)(\.|node_modules\/|venv\/|build\/|dist\/)|secret|credential|password|token|api[_-]?key/i.test(path)||(!documentFile&&file.size>32000)||next.length>=20||next.some(x=>x.path===path)){
     skipped++;continue
    }
    try{

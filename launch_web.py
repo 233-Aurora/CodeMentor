@@ -1,54 +1,61 @@
 import os
+import socket
 import subprocess
 import sys
 import time
 from http.client import HTTPConnection, HTTPException
 from pathlib import Path
 
-URL = "http://localhost:5173/"
-
-
-def ready():
-    connection = HTTPConnection("127.0.0.1", 5173, timeout=2)
+def ready(port):
+    connection = HTTPConnection("127.0.0.1", port, timeout=2)
     try:
         connection.request("GET", "/")
         response = connection.getresponse()
-        if response.status == 200 and b"<title>CodeMentor" in response.read(8192):
-            return True
-    except ConnectionRefusedError:
-        return False
+        return response.status == 200 and b"<title>CodeMentor" in response.read(8192)
     except (OSError, HTTPException):
-        pass
+        return False
     finally:
         connection.close()
-    raise SystemExit("端口 5173 已被占用或服务无响应，请稍后重试。")
 
+def available(port):
+    with socket.socket() as listener:
+        try:
+            listener.bind(("127.0.0.1", port))
+            return True
+        except OSError:
+            return False
 
 def main():
-    print("网页地址", URL, flush=True)
+    mysql = bool(os.environ.get("CM_MYSQL_URL"))
+    port = int(os.environ.get("CM_WEB_PORT", "5174" if mysql else "5173"))
     server = None
-    if not ready():
-        print("正在启动，请保留此窗口。", flush=True)
-        server = subprocess.Popen([sys.executable, str(Path(__file__).with_name("campus_web.py"))])
-        for _ in range(60):
-            time.sleep(0.25)
-            if ready():
-                break
+    if mysql and not available(port):
+        # Never reuse an existing service for a different database connection.
+        with socket.socket() as listener:
+            listener.bind(("127.0.0.1", 0))
+            port = listener.getsockname()[1]
+    elif not mysql and not available(port) and not ready(port):
+        raise SystemExit(f"端口 {port} 已被占用。")
+    url = f"http://localhost:{port}/"
+    if mysql or not ready(port):
+        env = {**os.environ, "CM_WEB_PORT": str(port)}
+        server = subprocess.Popen([sys.executable, str(Path(__file__).with_name("campus_web.py"))], env=env)
+        for _ in range(120):
             if server.poll() is not None:
-                raise SystemExit("启动失败，请查看上方提示。")
+                raise SystemExit("启动失败，请查看上方日志。")
+            if ready(port):
+                break
+            time.sleep(0.25)
         else:
-            raise SystemExit("启动超时，请稍后重试。")
-    else:
-        print("网页服务已经运行，直接打开。", flush=True)
+            raise SystemExit("启动超时，请查看上方日志。")
+    print("网页地址", url, flush=True)
+    print("数据库", "MySQL" if mysql else "SQLite", flush=True)
     try:
-        os.startfile(URL)
+        os.startfile(url)
     except OSError:
         print("请复制上方网址到浏览器。")
-        if server is None:
-            input("按回车退出")
     if server is not None:
         server.wait()
-
 
 if __name__ == "__main__":
     main()

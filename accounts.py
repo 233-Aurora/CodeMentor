@@ -1,4 +1,5 @@
 import hashlib
+import os
 import json
 import secrets
 import sqlite3
@@ -18,6 +19,11 @@ TTL = 7 * 86400
 
 @contextmanager
 def database():
+    if os.getenv("CM_MYSQL_URL"):
+        from db_mysql import database as mysql_database
+        with mysql_database() as db:
+            yield db
+        return
     with closing(sqlite3.connect(DB, timeout=5)) as db, db:
         db.row_factory = sqlite3.Row
         db.executescript("""
@@ -62,7 +68,7 @@ def account(action:str, data:Credentials, request:Request):
         if action=="register":
             uid=secrets.token_hex(16)
             try:
-                db.execute("INSERT INTO users(id,name,salt,digest) VALUES(?,?,?,?)",(uid,name,salt,digest))
+                db.execute("INSERT INTO users(id,name,salt,digest,workspace) VALUES(?,?,?,?,'{}')",(uid,name,salt,digest))
             except sqlite3.IntegrityError:
                 return fail("用户名已被使用",409)
         elif not row or not secrets.compare_digest(row["digest"],digest):

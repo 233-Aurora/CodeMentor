@@ -6,11 +6,13 @@ import {basename} from 'node:path'
 import {lesson,offline} from './lesson'
 import {Backend,setup,Model,localModels,selectOnline,remember} from './backend'
 import {snapshot} from './context'
+import {registerShared} from './shared'
 function supported(doc:v.TextDocument){
- return ['python','java','cpp'].includes(doc.languageId)&&!/^\.env(?:\.|$)/i.test(basename(doc.fileName))
+ return ['python','java','cpp','javascript','typescript','javascriptreact','typescriptreact','html','css','sql'].includes(doc.languageId)&&!/^\.env(?:\.|$)/i.test(basename(doc.fileName))
 }
 
 export function activate(ctx:v.ExtensionContext){
+ registerShared(ctx)
  const backend=new Backend()
  const model=async():Promise<Model|undefined>=>{
   const raw=await ctx.secrets.get('campus.model')
@@ -22,7 +24,7 @@ export function activate(ctx:v.ExtensionContext){
   return undefined
  }
  ctx.subscriptions.push(backend,v.commands.registerCommand('campus.setup',()=>setup(ctx,undefined,backend)))
- ctx.subscriptions.push(v.languages.registerHoverProvider(['python','java','cpp'],{
+ ctx.subscriptions.push(v.languages.registerHoverProvider(['python','java','cpp','javascript','typescript','javascriptreact','typescriptreact','html','css','sql'],{
   provideHover(doc,pos){
    if(!supported(doc))return
    const l=lesson(doc.languageId,doc.lineAt(pos.line).text)
@@ -53,7 +55,7 @@ export function activate(ctx:v.ExtensionContext){
    doc=v.window.activeTextEditor?.document
    const lang=doc?.languageId||''
    if(!doc||!supported(doc)){
-    web.postMessage({count,name:'打开 C++、Java 或 Python 文件',issues:[],tip:'选中一个源文件后，这里会显示当前诊断。'})
+    web.postMessage({count,name:'打开代码文件',issues:[],tip:'选中一个源文件后，这里会显示当前诊断。'})
     return
    }
    issues=v.languages.getDiagnostics(doc.uri).filter(d=>d.severity<=1).sort((a,b)=>a.severity-b.severity)
@@ -67,16 +69,17 @@ export function activate(ctx:v.ExtensionContext){
   async function scan(){
    const id=++generation
    if(!v.workspace.workspaceFolders){count='尚未打开项目文件夹';update();return}
-   const files=await v.workspace.findFiles('**/*.{py,java,cpp,cc,cxx,h,hpp}','**/{.git,node_modules,.venv,venv,build,target,out}/**',501)
+   const files=await v.workspace.findFiles('**/*.{py,java,cpp,cc,cxx,h,hpp,js,jsx,mjs,ts,tsx,html,css,sql}','**/{.git,node_modules,.venv,venv,build,target,out}/**',501)
    if(id!==generation)return
    count=files.length>500?'项目 · 超过 500 个源码文件':'项目 · '+files.length+' 个源码文件'
    update()
   }
-  const watcher=v.workspace.createFileSystemWatcher('**/*.{py,java,cpp,cc,cxx,h,hpp}',true)
+  const watcher=v.workspace.createFileSystemWatcher('**/*.{py,java,cpp,cc,cxx,h,hpp,js,jsx,mjs,ts,tsx,html,css,sql}',true)
   const subs=[watcher,watcher.onDidCreate(scan),watcher.onDidDelete(scan),v.workspace.onDidChangeWorkspaceFolders(scan),
    ctx.secrets.onDidChange(status),v.window.onDidChangeTextEditorSelection(follow),v.window.onDidChangeActiveTextEditor(update),v.languages.onDidChangeDiagnostics(schedule),
    v.workspace.onDidChangeTextDocument(e=>{if(e.document===doc)schedule()}),
    web.onDidReceiveMessage(async m=>{
+    if(m.type==='website')return v.commands.executeCommand('campus.website')
     if(m.type==='ready'){await status();return scan()}
     if(m.type==='setup')return setup(ctx,typeof m.id==='string'?m.id:undefined,backend)
     if(m.type==='refresh'){
@@ -113,7 +116,7 @@ export function activate(ctx:v.ExtensionContext){
      let question=m.question, label=''
      if(m.type==='project'){
       const ed=v.window.activeTextEditor
-      if(!ed||!supported(ed.document))return web.postMessage({answer:'请打开项目内的 Python、Java 或 C++ 源文件。'})
+      if(!ed||!supported(ed.document))return web.postMessage({answer:'请打开项目内支持的源文件。'})
       const version=ed.document.version,line=ed.selection.active.line
       const context=await snapshot(ed)
       if(!context)return web.postMessage({answer:'请在可信项目中打开已保存的非敏感源文件。'})

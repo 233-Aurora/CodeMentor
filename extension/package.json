@@ -2,8 +2,18 @@
   "name": "codementor-campus",
   "publisher": "campus-local",
   "displayName": "CodeMentor 高校编程助教",
-  "version": "1.0.0",
-  "activationEvents":["onStartupFinished","onLanguage:python","onLanguage:java","onLanguage:cpp"],
+  "version": "1.2.0",
+  "activationEvents": [
+    "onStartupFinished",
+    "onLanguage:python",
+    "onLanguage:java",
+    "onLanguage:cpp",
+    "onLanguage:javascript",
+    "onLanguage:typescript",
+    "onLanguage:html",
+    "onLanguage:css",
+    "onLanguage:sql"
+  ],
   "engines": {
     "vscode": "^1.95.0"
   },
@@ -13,6 +23,16 @@
     "package": "npm run build && vsce package --no-dependencies --allow-missing-repository"
   },
   "contributes": {
+    "configuration": {
+      "title": "CodeMentor",
+      "properties": {
+        "codementor.websiteUrl": {
+          "type": "string",
+          "default": "http://localhost:5174/",
+          "description": "CodeMentor 本机网页地址，填写启动窗口显示的地址"
+        }
+      }
+    },
     "viewsContainers": {
       "activitybar": [
         {
@@ -32,7 +52,30 @@
       ]
     },
     "commands": [
-      {"command":"campus.setup","title":"CodeMentor: 配置模型"},
+      {
+        "command": "campus.website",
+        "title": "CodeMentor: 打开网页登录"
+      },
+      {
+        "command": "campus.connect",
+        "title": "CodeMentor: 连接网页后端"
+      },
+      {
+        "command": "campus.pull",
+        "title": "CodeMentor: 下载共享项目"
+      },
+      {
+        "command": "campus.push",
+        "title": "CodeMentor: 上传工作区项目"
+      },
+      {
+        "command": "campus.sharedAsk",
+        "title": "CodeMentor: 共享 AI 助教"
+      },
+      {
+        "command": "campus.setup",
+        "title": "CodeMentor: 配置模型"
+      },
       {
         "command": "campus.open",
         "title": "CodeMentor: 打开编程助教"

@@ -38,7 +38,7 @@ async def restrict(request: Request, call_next):
     if request.method=="POST" and request.headers.get("origin")!=origin:
         return JSONResponse({"error":"仅限本机网页"},403)
     path=request.url.path
-    if path in ("/models","/ask","/workspace","/logout") or path.startswith("/cloud/"):
+    if path in ("/models","/ask","/workspace","/logout","/analyze") or path.startswith("/cloud/"):
         user=await run_in_threadpool(accounts.identity,request)
         if user is None:
             return accounts.fail("请登录后继续",401)
@@ -49,6 +49,18 @@ async def restrict(request: Request, call_next):
     response.headers["Cache-Control"]="no-store"
     response.headers["X-Frame-Options"]="DENY"
     return response
+
+from code_explain import explain
+from code_tree import explain as explain_tree
+
+class Analysis(BaseModel):
+    source: str = Field(max_length=100000)
+    line: int = Field(ge=1, le=100000)
+    language: str = "python"
+
+@app.post("/analyze")
+def analyze(data: Analysis):
+    return {"analysis": explain(data.source, data.line) if data.language == "python" else explain_tree(data.source, data.line, data.language)}
 
 @app.get("/models")
 async def models():

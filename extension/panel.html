@@ -11,6 +11,7 @@ body{padding:12px;line-height:1.65;overflow-wrap:anywhere}small{opacity:.78}h2{f
 #models button[aria-pressed=true]{outline:2px solid var(--vscode-focusBorder)}
 #models #keys{background:transparent;color:var(--vscode-textLink-foreground);padding:4px}
 </style>
+<button id="website">打开 CodeMentor 网页登录</button>
 <small>自主开发　/　CodeMentor</small><h2 id="name"></h2><small id="count"></small><div id="stats"></div>
 <section id="focus" hidden><strong id="topic"></strong><p id="why"></p><div id="next"></div><button id="docs"></button></section>
 <section><strong>文件建议</strong><div id="tip"></div></section>
@@ -47,6 +48,7 @@ for(const id of ['send','project'])el(id).onclick=()=>{
  el('answer').textContent='正在等待助教…'
  api.postMessage({type:id==='project'?'project':'ask',question})
 }
+el('website').onclick=()=>api.postMessage({type:'website'})
 window.addEventListener('message',({data:d})=>{
  if(d.type==='status'){el('refresh').hidden=!d.online;el('status').textContent=d.text;for(const b of document.querySelectorAll('[data-id]'))b.setAttribute('aria-pressed',String(b.dataset.id===d.provider));return}
  if(d.type==='focus'){

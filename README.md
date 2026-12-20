@@ -8,9 +8,9 @@
 
 **本机完整版**支持多账号、跨浏览器同步和 Ollama，安装方式见下方。
 
-面向软件工程课程的编程助教，包含在线体验版、本机完整版和 VS Code 扩展。支持 Python、Java、C++，提供按需代码讲解、学习资源、项目规划和多模型问答。
+面向软件工程课程的编程助教，包含在线体验版、本机完整版和 VS Code 扩展。支持 Python、Java、C++、JavaScript、TypeScript、HTML、CSS 和 SQL，提供按需代码讲解、学习资源、项目规划和多模型问答。
 
-**[下载 VS Code 插件 1.0.0](https://github.com/233-Aurora/CodeMentor/raw/refs/heads/main/extension/codementor-campus-1.0.0.vsix)**　·　**[下载网页版 ZIP](https://github.com/233-Aurora/CodeMentor/archive/refs/heads/main.zip)**　·　[查看网页预览](docs/editor.png)
+**[下载 VS Code 插件 1.2.0](https://github.com/233-Aurora/CodeMentor/raw/refs/heads/main/extension/codementor-campus-1.2.0.vsix)**　·　**[下载网页版 ZIP](https://github.com/233-Aurora/CodeMentor/archive/refs/heads/main.zip)**　·　[查看网页预览](docs/editor.png)
 
 ### 在 VS Code 中使用
 
@@ -19,12 +19,16 @@
 ### 打开本机完整版（Windows）
 
 1. 首次使用请安装 [Python](https://www.python.org/downloads/windows/) 和 [Node.js](https://nodejs.org/)，确保已加入 PATH。推荐 Python 3.14 和 Node.js 24。
-2. 下载上方 ZIP，**解压后双击 `Start-CodeMentor.cmd`**。首次运行会联网安装依赖、构建网页并自动打开浏览器。
+2. 下载上方 ZIP，**解压后双击 `Start-CodeMentor-MySQL.cmd`**。首次运行会联网安装依赖、构建网页并自动打开浏览器。
 3. 注册后可以从案例开始编程。使用期间保留启动窗口，以后双击同一个文件即可重新打开。
 
 本机完整版在你的电脑上运行，数据与在线体验版分开。服务启动后也可以[打开本机网页](http://localhost:5173/)。使用云端 AI 时，请在模型设置中配置自己的密钥。
 
 ![CodeMentor 网页版的项目文件、代码编辑器与逐行讲解](docs/editor.png)
+
+## MySQL 可选支持
+
+本机后端支持通过 `CM_MYSQL_URL` 切换至 MySQL。配置和已有数据迁移步骤见 [MySQL 使用说明](MYSQL.md)。本机 MySQL 启动脚本会提示输入连接信息，未设置连接时保留 SQLite 兼容路径。
 
 ## 开发者手动启动（Windows）
 
@@ -35,10 +39,10 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 npm.cmd --prefix web ci
 npm.cmd --prefix web run build
-.\Start-CodeMentor.cmd
+.\Start-CodeMentor-MySQL.cmd
 ```
 
-访问 http://localhost:5173/ 。注册个人账号后，项目和对话保存在本机服务器的 SQLite 数据库中，编辑器不执行学生代码。模型设置支持本机 Ollama 和云端服务。网页密钥由 Windows 当前账户加密，云端提问会发送上下文并可能产生费用。不要提交密钥或真实学生信息。
+访问 http://localhost:5173/ 。注册个人账号后，项目和对话保存在本机配置的 MySQL 工作空间中，编辑器不执行学生代码。模型设置支持本机 Ollama 和云端服务。网页密钥由 Windows 当前账户加密，云端提问会发送上下文并可能产生费用。不要提交密钥或真实学生信息。
 
 ## VS Code 扩展
 
@@ -48,7 +52,7 @@ npm.cmd --prefix extension run build
 npm.cmd --prefix extension run package -- --skip-license
 ```
 
-通过 VS Code 的“从 VSIX 安装”加载生成的包。插件 1.0.0 直接从 VS Code 调用模型，无需 Python。网页端仍使用 Python，密钥与扩展分开保存。
+通过 VS Code 的“从 VSIX 安装”加载生成的包。插件 1.2.0 直接从 VS Code 调用模型，无需 Python。网页端仍使用 Python，密钥与扩展分开保存。
 
 ## 测试
 
